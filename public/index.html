@@ -387,7 +387,22 @@
     #whoCard { display: block; padding: 12px; position: static; }
     #whoCard .live-head { margin-bottom: 6px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; } /* CHG-139: title left, My profile pill centred, count right */
     #whoCard .live-head h3 { min-width: 0; white-space: nowrap; }
-    #whoCard .live-head #whoCount { justify-self: end; white-space: nowrap; }
+    #whoCard .live-head #whoCount { white-space: nowrap; }
+    /* CHG-178: right cell of the header row = "N online" + the gold "N members" pill. If the row is crowded the pill wraps to a second line under the online count. */
+    #whoMeta { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; min-width: 0; }
+    #whoMembers {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #ffd700;
+      background: rgba(255, 215, 0, 0.12);
+      border: 1px solid rgba(255, 215, 0, 0.28);
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      white-space: nowrap;
+    }
+    #whoMembers[hidden] { display: none; }
+    @media (max-width: 380px) { #whoMeta { flex-direction: column; align-items: flex-end; } }
     @media (max-width: 380px) { #myProfile { padding: 0.3rem 0.55rem; } #whoCard .live-head { gap: 6px; } }
     #whoCount { font-size: 0.75rem; color: #a0aec0; }
     #whoList { list-style: none; margin: 0; padding: 0 4px; display: grid; gap: 4px; }
@@ -869,7 +884,8 @@
       box-shadow: 0 0 0 3px rgba(11, 61, 145, 0.2);
     }
 
-    html[data-theme="light"] #usageChip {
+    html[data-theme="light"] #usageChip,
+    html[data-theme="light"] #whoMembers {
       color: #7A5800;
       background: rgba(244, 196, 48, 0.22);
       border-color: #8A6400;
@@ -1122,7 +1138,7 @@
     <div class="live-head">
       <h3>Who’s here</h3>
       <a id="myProfile" class="is-placeholder" aria-disabled="true" title="Sign in to get a profile page">My profile</a>
-      <span id="whoCount">0 online</span>
+      <div id="whoMeta"><span id="whoCount">0 online</span><span id="whoMembers" hidden></span></div>
     </div>
     <ul id="whoList"></ul>
     <div class="live-status" id="whoEmpty">No one else is here yet.</div>
@@ -1237,6 +1253,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/keystroke-limits.js"></script>
+  <script src="/member-pill.js"></script>
   <script>
     const socket = io();
     const DEFAULT_RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
@@ -2389,6 +2406,14 @@
       if (!whoList || !whoCount || !whoEmpty) return;
       var roster = new Map();
 
+      // CHG-178: "N members" pill (GET /api/member-count, number only). Loads with the page; refreshes quietly on joins.
+      var memberPill = null;
+      var memberEl = document.getElementById('whoMembers');
+      if (memberEl && window.AFF_memberPill && typeof fetch === 'function') {
+        memberPill = window.AFF_memberPill.create({ el: memberEl, fetchFn: function (u, o) { return fetch(u, o); } });
+        memberPill.refresh();
+      }
+
       function guestNum(name) {
         var m = /^guest-user (\d+)$/i.exec(name || '');
         return m ? Number(m[1]) : null;
@@ -2452,11 +2477,13 @@
       socket.on('presence:join', function (data) {
         putUser(data && data.user);
         renderWho();
+        if (memberPill) memberPill.refresh(); // CHG-178: someone joined; a new member may have registered
       });
 
       socket.on('presence:update', function (data) {
         putUser(data && data.user);
         renderWho();
+        if (memberPill) memberPill.refresh(); // CHG-178: a guest registering shows up as an update; the count may have changed
       });
 
       socket.on('presence:leave', function (data) {

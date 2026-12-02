@@ -182,7 +182,7 @@ test('13. profile page script: textContent only, no innerHTML / eval / document.
 test("14. chat UI: 'My profile' pill sits in the Who's here header; link for members, dimmed placeholder for guests (CHG-139)", () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   // placeholder markup by default (guest): no href, aria-disabled, tooltip; between the title and the online count
-  assert.match(html, /<h3>Who’s here<\/h3>\s*<a id="myProfile" class="is-placeholder" aria-disabled="true" title="Sign in to get a profile page">My profile<\/a>\s*<span id="whoCount">/);
+  assert.match(html, /<h3>Who’s here<\/h3>\s*<a id="myProfile" class="is-placeholder" aria-disabled="true" title="Sign in to get a profile page">My profile<\/a>\s*<div id="whoMeta"><span id="whoCount">/);
   assert.doesNotMatch(html, /<a id="myProfile" hidden/);
   // gone from the Milliway header; the Neagle badge stays
   const h2 = html.slice(html.indexOf('<h2>\n      Milliway'), html.indexOf('</h2>', html.indexOf('<h2>\n      Milliway')));

@@ -116,6 +116,15 @@ lines, whispers, emails, addresses or the Tailgate token (only "configured: yes/
 endpoint: `POST`, `PUT`, `PATCH` and `DELETE` are plain 404s. The files live in `admin/` (not `public/`, so the
 static server cannot hand them out).
 
+## Member count pill (CHG-178)
+
+The "Who's here" card shows a small gold pill beside "N online": "N members" ("1 member" for one). It is the number
+of registered accounts, read from the public `GET /api/member-count` (CHG-132), the same number the Shop's live-state
+"Members" pill shows. Guests and members both see it. It is a count only: no names or emails are ever shown. It loads
+with the page and refreshes quietly when someone joins (at most once every 10 seconds). If the count cannot be fetched
+the pill is hidden, never "0" or an error. On a narrow row it wraps to a second line under the online count. The code
+is `public/member-pill.js`; tests: `npm test` (`test/member-pill.test.js`). `/login` and `/auth` are unchanged.
+
 ## Server stats (public, read-only)
 
 `https://chat.afirstflag.com/api/server-stats` gives the homepage Server row (Live-state Analysis drawer on

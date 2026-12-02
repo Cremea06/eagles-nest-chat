@@ -1,3 +1,17 @@
+# CHG-178: "N members" pill in the Who's here card
+
+Prepared 2026-12-02, committed locally, not pushed, not deployed. Base `0b9220c` (CHG-177, current `origin/main`). Adds a small gold pill reading "N members" ("1 member" for one) to the Milliway "Who's here" card, beside the "N online" count, so everyone in the room (guests and members) sees how many accounts are registered. It reads the existing public `GET /api/member-count` (CHG-132, `lib/memberCount.js`), the same number the Shop's live-state "Members" pill shows. Number only: the route returns `{"members": N}` and the pill never shows names, emails or any other field. The pill loads when the page loads and refreshes quietly (no alert, no system line) whenever the room reports someone joining (`presence:join`) or a presence update (a guest registering), at most once every 10 seconds. If the fetch fails (network error, 429, 503, malformed answer) the pill is hidden: it never shows 0 or an error. At the current sidebar width the pill sits right-aligned on a second line directly under "N online" (the row is already full with the title and "My profile"); it uses the same gold pill style as the Neagle "tok / calls" chip, with the light-theme variant. `server.js`, `lib/memberCount.js` and `/api/member-count` are unchanged; `/login` and `/auth` are untouched.
+
+| File | Change |
+|---|---|
+| `public/member-pill.js` (new) | Label rule ("1 member" / "N members", invalid data = no pill), `GET /api/member-count` fetch (`cache: 'no-store'`, no credentials), hide on any failure, 10 s refresh throttle. Also `require`-able for tests. |
+| `public/index.html` | `#whoCount` and the new hidden `#whoMembers` pill sit in a new `#whoMeta` wrapper in the Who's here header (CSS: gold pill, light-theme colors, wrap under the online count); loads `/member-pill.js`; calls the pill on page load and on `presence:join` / `presence:update`. |
+| `test/member-pill.test.js` (new), `package.json` | Unit tests (label, success, singular, every failure hides the pill, throttle), an end-to-end test against the real `memberCountRoute`, and markup / wiring checks. |
+| `test/profile.test.js` | The CHG-139 markup check now expects `#whoCount` inside the new `#whoMeta` wrapper (one regex changed; nothing else in that test). |
+| `README.md` | New "Member count pill (CHG-178)" section. |
+
+Deploy: `git pull` in `~/chat-app`. **No pm2 restart** (`server.js` is not changed; `public/` files are static and are re-read per request). Visitors with the page already open get the pill on their next page load. Rollback: `git revert <hash>` (no restart).
+
 # CHG-177: MediaMTX one-upload WHIP/WHEP SFU for Go Live
 
 Prepared 2026-11-25, committed locally, not pushed, not deployed. Base `cf67cde` (CHG-176). Replaces peer-to-peer fanout with a single WHIP upload to MediaMTX (`v1.21.4`) and public WHEP playback for viewers when `MEDIAMTX_ENABLED=1`, keeping P2P as fallback when unset. `allowClips`, `setLiveUI`, Tailgate interplay, `End live`, room announcements, and `/login` / `/auth` stay intact.
