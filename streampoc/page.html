@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Stream test (owner only) · Milliway</title>
+<link rel="stylesheet" href="/stream-poc/player.css">
+</head>
+<body>
+<!-- CHG-179: owner-only streaming proof of concept. No chat, no presence, no Go Live state. -->
+<main class="wrap">
+  <header class="top">
+    <h1>Stream test <span class="pill">owner only</span></h1>
+    <p class="sub">OBS → chat.afirstflag.com (WHIP) → this page (WHEP). Nobody else can open this page.</p>
+  </header>
+
+  <section class="stage">
+    <div class="viewport" id="viewport">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="badge" id="badge">LIVE</div>
+    </div>
+    <div class="controls">
+      <span class="status" id="status" role="status" aria-live="polite">Starting…</span>
+      <button type="button" id="soundBtn" class="btn" hidden>Tap for sound</button>
+      <button type="button" id="stopBtn" class="btn">Stop watching</button>
+      <button type="button" id="startBtn" class="btn" hidden>Watch again</button>
+    </div>
+  </section>
+
+  <section class="help">
+    <h2>Connect OBS</h2>
+    <ol>
+      <li>OBS → Settings → Stream → Service: <b>WHIP</b></li>
+      <li>Server: <code id="whipUrl">https://chat.afirstflag.com/mtx/live/…/whip</code></li>
+      <li>Bearer Token: the <code>STREAM_POC_TOKEN</code> value from <code>~/chat-app/.env</code> on the VPS (paste it straight into OBS; it is never shown here).</li>
+      <li>Start Streaming. This page picks it up within a few seconds.</li>
+    </ol>
+  </section>
+</main>
+<script src="/stream-poc/player.js"></script>
+</body>
+</html>

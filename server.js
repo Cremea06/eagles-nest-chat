@@ -34,6 +34,7 @@ const { createAudit } = require('./lib/adminAudit'); // CHG-173
 const { createAdminConsole, createMessageRate } = require('./lib/adminConsole'); // CHG-173
 const turn = require('./lib/turn'); // CHG-176
 const mediamtx = require('./lib/mediamtx'); // CHG-177
+const streamPoc = require('./lib/streamPoc'); // CHG-179
 
 const app = express();
 const server = http.createServer(app);
@@ -128,7 +129,10 @@ const liveSessions = mediamtx.createLiveSessionStore({
     return true;
   }
 });
-app.all('/api/mediamtx/auth', mediamtx.authRoute({ store: liveSessions }));
+// CHG-179: owner-only OBS stream test. Answers only for live/<STREAM_POC_PATH>; every other path goes to the
+// Go Live store unchanged. Off unless STREAM_POC_ENABLED=1 and STREAM_POC_TOKEN (32+ chars) are in .env.
+const streamPocApi = streamPoc.createStreamPoc();
+app.all('/api/mediamtx/auth', mediamtx.authRoute({ store: streamPocApi.wrapStore(liveSessions) }));
 app.all('/api/ice-servers', turn.iceServersRoute({
   originOk: (o) => memberOriginOk(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o),
   extraPayload: () => ({ mediamtx: mediamtx.getPublicConfig() })
@@ -1425,6 +1429,17 @@ io.use((socket, next) => {
   }
   next();
 });
+
+// CHG-179: GET /stream-poc (+ player.js/.css) and POST /api/stream-poc/watch (30-min read token). Owner only, same
+// owner check as /admin; everyone else (and everyone when the PoC is off) gets the app's normal 404. See lib/streamPoc.js.
+app.use(streamPocApi.router({
+  dir: path.join(__dirname, 'streampoc'),
+  resolveUser: (cookieHeader) => readMember(cookieHeader).user || null,
+  isOwnerEmail: (email) => usernameRule.isOwnerAccountEmail(email),
+  originOk: (o) => !!o && MEMBER_ORIGINS.has(o),
+  publicBase: mediamtx.getPublicConfig().base,
+  audit: adminAudit
+}));
 
 // CHG-173: GET /admin + GET /api/admin/{overview,audit}. Owner only (existing lib/username.js owner-email check via the
 // member cookie); everyone else gets the app's normal 404. Read-only: no POST/PUT/DELETE, nothing written. See lib/adminConsole.js.

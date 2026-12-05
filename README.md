@@ -125,6 +125,31 @@ with the page and refreshes quietly when someone joins (at most once every 10 se
 the pill is hidden, never "0" or an error. On a narrow row it wraps to a second line under the online count. The code
 is `public/member-pill.js`; tests: `npm test` (`test/member-pill.test.js`). `/login` and `/auth` are unchanged.
 
+## Owner-only stream test (CHG-179, proof of concept)
+
+A private test that OBS can stream to our own server and play back on the Nest. It reuses the Go Live MediaMTX
+server (CHG-177) and adds nothing to nginx, the firewall or MediaMTX's config. It is **off** unless `.env` has
+`STREAM_POC_ENABLED=1` and a `STREAM_POC_TOKEN` of 32 or more characters.
+
+- **Publish (OBS 33):** Settings → Stream → Service **WHIP**, Server
+  `https://chat.afirstflag.com/mtx/live/poc-andy-test/whip`, Bearer Token = `STREAM_POC_TOKEN`. (The
+  Auto-Configuration Wizard's "Custom..." option only creates RTMP services, so it cannot be used for this.)
+- **Watch:** `https://chat.afirstflag.com/stream-poc`, owner only (the same owner check and `nest_member` cookie as
+  `/admin`). The page asks `POST /api/stream-poc/watch` for a 30-minute, memory-only read token and plays the WHEP
+  stream with it. Video only: no chat, presence or Go Live state. Anyone else, and everyone while the test is off,
+  gets the app's normal 404. The page files live in `streampoc/` (not `public/`).
+- **Rules (`lib/streamPoc.js`):** the MediaMTX auth hook answers for `live/poc-andy-test` only (publish = the exact
+  token, read = a current owner read token, anything else refused; everything refused while off). Every other path
+  goes to the unchanged Go Live rules.
+- **Token:** `bash tools/stream-poc-token.sh set` (as `andy`, never with sudo) writes a new random token into `.env`
+  without printing it and without changing the file's owner or mode; `disable` turns the test off and removes the
+  token; `status` shows on/off and whether a token is present (never its value). Run `pm2 restart "Eagles Nest"` after
+  each. The token is never sent to a browser, logged, or committed.
+- **Kill switch:** `disable` + restart. The hook is only asked when a client connects, so to cut a stream that is
+  already running, stop OBS (or `sudo systemctl restart mediamtx`, which also drops any Go Live broadcast).
+
+Tests: `npm test` (`test/stream-poc.test.js`, `test/stream-poc.server.test.js`).
+
 ## Server stats (public, read-only)
 
 `https://chat.afirstflag.com/api/server-stats` gives the homepage Server row (Live-state Analysis drawer on
