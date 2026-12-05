@@ -336,6 +336,9 @@
       position: static;
     }
 
+    #worldCard { min-width: 0; }
+    #worldCard #worldStatus { overflow-wrap: anywhere; }
+
     #worldCard .live-head { margin-bottom: 8px; }
 
     /* CHG-160/162: Chat On/Off slide switch (Off | gold-ring knob | On), same pattern as Shop CHG-148 Weather Radio.
@@ -2502,15 +2505,55 @@
       var worldStatus = document.getElementById('worldStatus');
       if (!enterBtn || !worldStatus) return;
 
+      var pendingWorldWin = null;
+      var pendingWorldTimer = null;
+
+      function clearPendingWorldTimer() {
+        if (pendingWorldTimer) {
+          clearTimeout(pendingWorldTimer);
+          pendingWorldTimer = null;
+        }
+      }
+
+      function closePendingWorldWin() {
+        clearPendingWorldTimer();
+        if (pendingWorldWin && !pendingWorldWin.closed) {
+          try { pendingWorldWin.close(); } catch (e) {}
+        }
+        pendingWorldWin = null;
+      }
+
       function setWorldStatus(text, kind) {
         worldStatus.textContent = text;
         worldStatus.className = 'live-status' + (kind ? ' ' + kind : '');
       }
 
       enterBtn.addEventListener('click', function () {
+        closePendingWorldWin();
+        // Open a blank tab in the click itself. Popup blockers usually allow a
+        // synchronous open, and we get a real Window handle. Passing 'noopener'
+        // to window.open always returns null, even when the tab opened (CHG-180).
+        var win = window.open('about:blank', '_blank');
+        if (win) {
+          try { win.opener = null; } catch (e) {}
+          pendingWorldWin = win;
+        } else {
+          pendingWorldWin = null;
+        }
         setWorldStatus('Requesting Nest World pass…');
         enterBtn.disabled = true;
         socket.emit('world:enter');
+        pendingWorldTimer = setTimeout(function () {
+          pendingWorldTimer = null;
+          if (pendingWorldWin && !pendingWorldWin.closed) {
+            try { pendingWorldWin.close(); } catch (e) {}
+          }
+          pendingWorldWin = null;
+          if (enterBtn.disabled) {
+            enterBtn.disabled = false;
+            setWorldStatus('No reply from Nest World. Try again.', 'err');
+          }
+        }, 15000);
       });
 
       function isSafeWorldPassUrl(u) {
@@ -2525,29 +2568,45 @@
       function showWorldPassLink(url) {
         worldStatus.textContent = '';
         worldStatus.className = 'live-status ok';
-        worldStatus.appendChild(document.createTextNode('Popup blocked. Open Nest World: '));
+        worldStatus.appendChild(document.createTextNode('Popup blocked. '));
         var a = document.createElement('a');
         a.href = url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = url;
+        a.textContent = 'Open Nest World';
         worldStatus.appendChild(a);
       }
 
       socket.on('world:pass', function (data) {
         enterBtn.disabled = false;
+        clearPendingWorldTimer();
         var url = data && data.url;
         if (!isSafeWorldPassUrl(url)) {
+          closePendingWorldWin();
           setWorldStatus('Pass missing. Try again.', 'err');
           return;
         }
-        setWorldStatus('Pass ready — opening Nest World…', 'ok');
-        var win = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!win) showWorldPassLink(url);
+        if (pendingWorldWin && !pendingWorldWin.closed) {
+          try { pendingWorldWin.opener = null; } catch (e) {}
+          try {
+            pendingWorldWin.location = url;
+          } catch (e) {
+            try { pendingWorldWin.close(); } catch (e2) {}
+            pendingWorldWin = null;
+            showWorldPassLink(url);
+            return;
+          }
+          pendingWorldWin = null;
+          setWorldStatus('Pass ready — Nest World opened in a new tab.', 'ok');
+        } else {
+          pendingWorldWin = null;
+          showWorldPassLink(url);
+        }
       });
 
       socket.on('world:error', function (data) {
         enterBtn.disabled = false;
+        closePendingWorldWin();
         var msg = (data && data.message) || 'Could not enter Nest World.';
         setWorldStatus(msg, 'err');
       });

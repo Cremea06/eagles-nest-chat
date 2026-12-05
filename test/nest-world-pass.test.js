@@ -1,5 +1,5 @@
-// CHG-180: unit tests for the shared Nest World pass mint (lib/nestWorldPass.js) and
-// the Open World card wiring in public/index.html (no innerHTML, safe popup-fallback link).
+// CHG-180/181: unit tests for the shared Nest World pass mint (lib/nestWorldPass.js) and
+// the Open World card wiring in public/index.html (CHG-181: blank-tab open, short fallback label).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -107,26 +107,51 @@ test('messages match the historical /nest wording exactly', () => {
   assert.strictEqual(pass.MESSAGES.mintedPrefix, 'Nest World pass minted (single-use, expires in ~2 minutes). Enter: ');
 });
 
-test('Open World card: Enter emits world:enter; pass/error handlers; popup fallback is a safe anchor, not innerHTML', () => {
+function worldCardBlock() {
+  const start = html.indexOf("var enterBtn = document.getElementById('enterWorldBtn')");
+  const end = html.indexOf("socket.on('world:error'");
+  assert.ok(start > 0 && end > start, 'Enter IIFE not found');
+  return html.slice(start, html.indexOf('})();', end));
+}
+
+test('Open World card: Enter opens a blank tab in the click, then navigates it; fallback is a short safe label, not the URL', () => {
   assert.match(html, /<aside id="worldCard"/);
   assert.match(html, /id="enterWorldBtn"/);
   assert.match(html, /id="worldStatus"/);
-  const start = html.indexOf("var enterBtn = document.getElementById('enterWorldBtn')");
-  const end = html.indexOf("socket.on('world:error'");
-  assert.ok(start > 0 && end > start);
-  const block = html.slice(start, html.indexOf('})();', end));
+  assert.match(html, /#worldCard #worldStatus \{ overflow-wrap: anywhere; \}/);
+  const block = worldCardBlock();
   assert.match(block, /socket\.emit\('world:enter'\)/);
   assert.match(block, /socket\.on\('world:pass'/);
   assert.match(block, /socket\.on\('world:error'/);
-  assert.match(block, /window\.open\(url, '_blank', 'noopener,noreferrer'\)/);
-  assert.match(block, /if \(!win\) showWorldPassLink\(url\)/);
+  // CHG-181: open about:blank synchronously in the click (no noopener feature — that always returns null)
+  assert.match(block, /window\.open\('about:blank', '_blank'\)/);
+  assert.match(block, /addEventListener\('click'/);
+  const clickStart = block.indexOf("addEventListener('click'");
+  const clickEnd = block.indexOf('});', clickStart);
+  const click = block.slice(clickStart, clickEnd);
+  assert.match(click, /window\.open\('about:blank', '_blank'\)/);
+  assert.match(click, /socket\.emit\('world:enter'\)/);
+  assert.ok(click.indexOf("window.open('about:blank', '_blank')") < click.indexOf("socket.emit('world:enter')"));
+  assert.doesNotMatch(block, /window\.open\([^)]*noopener/);
+  // on world:pass, sever opener and navigate the already-open tab
+  assert.match(block, /pendingWorldWin\.opener = null/);
+  assert.match(block, /pendingWorldWin\.location = url/);
+  assert.match(block, /Pass ready — Nest World opened in a new tab\./);
+  // close the blank tab on world:error or if no reply arrives
+  assert.match(block, /closePendingWorldWin/);
+  assert.match(block, /pendingWorldWin\.close\(/);
+  assert.match(block, /setTimeout/);
+  assert.match(block, /15000/);
+  // fallback: short label, DOM APIs only, never the raw token URL as text
   assert.match(block, /document\.createElement\('a'\)/);
-  assert.match(block, /a\.textContent = url/);
-  assert.match(block, /document\.createTextNode\('Popup blocked\. Open Nest World: '/);
+  assert.match(block, /a\.textContent = 'Open Nest World'/);
+  assert.match(block, /a\.target = '_blank'/);
+  assert.match(block, /a\.rel = 'noopener noreferrer'/);
+  assert.match(block, /document\.createTextNode\('Popup blocked\. '/);
+  assert.doesNotMatch(block, /a\.textContent = url/);
   assert.doesNotMatch(block, /innerHTML/);
   assert.match(block, /parsed\.hostname === 'chat\.afirstflag\.com'/);
   assert.match(block, /parsed\.protocol === 'https:'/);
   assert.match(block, /parsed\.pathname === '\/world'/);
-  // world:error still uses textContent via setWorldStatus
   assert.match(block, /setWorldStatus\(msg, 'err'\)/);
 });
