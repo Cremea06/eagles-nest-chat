@@ -1,5 +1,6 @@
-// CHG-182: static wiring checks for local walking in public/world/index.html.
-// Movement is client-only; other members do not see you move (that is CHG-183).
+// CHG-182/183: static wiring checks for local walking in public/world/index.html.
+// CHG-183: tank controls (turn in place, walk along facing). Movement is client-only;
+// other members do not see you move (shared movement is a later change).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -81,10 +82,17 @@ test('WASD and arrow keys move, and key presses are ignored while typing in an i
 test('movement is frame-rate independent and the camera follows in third person, without easing when reduced motion is set', () => {
   const scene = sceneBlock();
   assert.match(html, /var WALK_SPEED = 8/);
-  assert.match(scene, /WALK_SPEED \* dt/);
+  assert.match(html, /var WALK_BACK_SPEED = 5\.5/);
+  assert.match(html, /var TURN_RATE = 135 \* Math\.PI \/ 180/);
+  assert.match(scene, /WALK_SPEED/);
+  assert.match(scene, /WALK_BACK_SPEED/);
+  assert.match(scene, /TURN_RATE \* dt/);
+  assert.match(scene, /speed \* dt/);
   assert.match(scene, /\(now - lastTick\) \/ 1000/);
   assert.match(scene, /function placeCamera/);
   assert.match(scene, /CAM_BACK/);
+  assert.match(scene, /Math\.sin\(walkYaw\)/);
+  assert.match(scene, /Math\.cos\(walkYaw\)/);
   assert.match(scene, /camera\.lookAt\(avatar\.position\.x/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
   assert.match(scene, /reduceMotion\(\)/);
@@ -100,6 +108,8 @@ test('on-screen walk pad supports press-and-hold, and the hint switches for touc
   assert.match(html, /data-walk="e"/);
   assert.match(html, /data-walk="w"/);
   assert.match(html, /aria-label="Walk forward"/);
+  assert.match(html, /aria-label="Turn left"/);
+  assert.match(html, /aria-label="Turn right"/);
   assert.match(html, /width: 56px/);
   assert.match(html, /height: 56px/);
   const helpers = walkHelpers();
@@ -107,8 +117,8 @@ test('on-screen walk pad supports press-and-hold, and the hint switches for touc
   assert.match(helpers, /pointerup/);
   assert.match(helpers, /pointercancel/);
   assert.match(helpers, /setPointerCapture/);
-  assert.match(helpers, /Walk: WASD \/ arrows/);
-  assert.match(helpers, /Use the arrows to walk/);
+  assert.match(helpers, /Turn: ← → \/ A D · Walk: ↑ ↓ \/ W S/);
+  assert.match(helpers, /Turn: ← → · Walk: ↑ ↓/);
   assert.match(helpers, /pointer: coarse/);
   assert.match(helpers, /walkHint\.textContent/);
   // pad markup is static HTML, not built with innerHTML
@@ -118,6 +128,25 @@ test('on-screen walk pad supports press-and-hold, and the hint switches for touc
   assert.ok(padStart > 0 && padEnd > padStart, 'walk-pad markup not found');
   assert.doesNotMatch(pad, /innerHTML/);
   assert.match(pad, /<button type="button"/);
+});
+
+
+test('tank controls: left/right rotate in place, up/down walk along facing, backward is slower, turning while walking is allowed', () => {
+  const scene = sceneBlock();
+  assert.match(html, /var walkYaw = Math\.PI/);
+  assert.match(scene, /walkYaw \+= turn \* TURN_RATE \* dt/);
+  assert.match(scene, /avatar\.rotation\.y = walkYaw/);
+  assert.match(scene, /faceX \* step/);
+  assert.match(scene, /faceZ \* step/);
+  // left/right are turn, not a world-fixed strafe
+  assert.doesNotMatch(scene, /walkFacingX = vx/);
+  assert.doesNotMatch(scene, /Math\.atan2\(vx, vz\)/);
+  assert.match(scene, /WALK_BACK_SPEED/);
+  assert.match(scene, /walkKeys\.n && !walkKeys\.s/);
+  assert.match(scene, /walkKeys\.s && !walkKeys\.n/);
+  // camera stays behind along the current heading
+  assert.match(scene, /desiredX = avatar\.position\.x - faceX \* CAM_BACK/);
+  assert.match(scene, /desiredZ = avatar\.position\.z - faceZ \* CAM_BACK/);
 });
 
 test('the figure stays inside the gold border and cannot walk through the platform, posts, or pool', () => {

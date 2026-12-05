@@ -193,6 +193,16 @@
       padding: 6px 12px;
       pointer-events: none;
       max-width: calc(100% - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 420px) {
+      #walk-hint {
+        font-size: 12px;
+        letter-spacing: 0;
+        padding: 6px 10px;
+      }
     }
     html[data-theme="light"] #walk-hint {
       color: #001433;
@@ -271,8 +281,8 @@
       <p id="walk-hint" hidden></p>
       <div id="walk-pad" aria-label="Walk controls">
         <button type="button" data-walk="n" aria-label="Walk forward">▲</button>
-        <button type="button" data-walk="w" aria-label="Walk left">◀</button>
-        <button type="button" data-walk="e" aria-label="Walk right">▶</button>
+        <button type="button" data-walk="w" aria-label="Turn left">◀</button>
+        <button type="button" data-walk="e" aria-label="Turn right">▶</button>
         <button type="button" data-walk="s" aria-label="Walk back">▼</button>
       </div>
     </div>
@@ -306,6 +316,8 @@
       var FIG_GOLD = 0xf4c430;
       var FIG_NAVY = 0x001433;
       var WALK_SPEED = 8;
+      var WALK_BACK_SPEED = 5.5;
+      var TURN_RATE = 135 * Math.PI / 180; // 135 deg/s, frame-rate independent
       var AVATAR_R = 0.7;
       var COURT_LIMIT = 32 - 1.2 - 0.7;
       var START_X = 0;
@@ -315,8 +327,8 @@
       var CAM_LOOK = 1.8;
       var CAM_FOLLOW = 6;
       var walkKeys = { n: false, s: false, e: false, w: false };
-      var walkFacingX = 0;
-      var walkFacingZ = -1;
+      // CHG-183: tank heading. Model forward is +Z, so yaw 0 faces +Z; start facing -Z.
+      var walkYaw = Math.PI;
       var walkControlsBound = false;
 
       function setStatus(text, kind) {
@@ -377,7 +389,7 @@
         courtyardWrap.classList.toggle('show-pad', touch);
         if (walkHint) {
           walkHint.hidden = false;
-          walkHint.textContent = touch ? 'Use the arrows to walk' : 'Walk: WASD / arrows';
+          walkHint.textContent = touch ? 'Turn: ← → · Walk: ↑ ↓' : 'Turn: ← → / A D · Walk: ↑ ↓ / W S';
         }
       }
 
@@ -668,9 +680,11 @@
         scene.add(avatar);
 
         function placeCamera(dt) {
-          var desiredX = avatar.position.x - walkFacingX * CAM_BACK;
+          var faceX = Math.sin(walkYaw);
+          var faceZ = Math.cos(walkYaw);
+          var desiredX = avatar.position.x - faceX * CAM_BACK;
           var desiredY = avatar.position.y + CAM_HEIGHT;
-          var desiredZ = avatar.position.z - walkFacingZ * CAM_BACK;
+          var desiredZ = avatar.position.z - faceZ * CAM_BACK;
           if (reduceMotion() || dt == null) {
             camera.position.set(desiredX, desiredY, desiredZ);
           } else {
@@ -688,20 +702,22 @@
           requestAnimationFrame(tick);
           var dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
           lastTick = now;
-          var vx = (walkKeys.e ? 1 : 0) - (walkKeys.w ? 1 : 0);
-          var vz = (walkKeys.s ? 1 : 0) - (walkKeys.n ? 1 : 0);
-          if (vx !== 0 || vz !== 0) {
-            var len = Math.hypot(vx, vz);
-            vx /= len;
-            vz /= len;
-            var step = WALK_SPEED * dt;
-            var nx = avatar.position.x + vx * step;
-            var nz = avatar.position.z + vz * step;
+          // CHG-183: tank controls. Left/right rotate in place; up/down walk along facing.
+          var turn = (walkKeys.w ? 1 : 0) - (walkKeys.e ? 1 : 0);
+          if (turn !== 0) walkYaw += turn * TURN_RATE * dt;
+          avatar.rotation.y = walkYaw;
+          var faceX = Math.sin(walkYaw);
+          var faceZ = Math.cos(walkYaw);
+          var walk = 0;
+          var speed = 0;
+          if (walkKeys.n && !walkKeys.s) { walk = 1; speed = WALK_SPEED; }
+          else if (walkKeys.s && !walkKeys.n) { walk = -1; speed = WALK_BACK_SPEED; }
+          if (walk !== 0) {
+            var step = walk * speed * dt;
+            var nx = avatar.position.x + faceX * step;
+            var nz = avatar.position.z + faceZ * step;
             if (!walkBlocked(nx, avatar.position.z)) avatar.position.x = nx;
             if (!walkBlocked(avatar.position.x, nz)) avatar.position.z = nz;
-            walkFacingX = vx;
-            walkFacingZ = vz;
-            avatar.rotation.y = Math.atan2(vx, vz);
           }
           // gentle water shimmer — still if the visitor prefers reduced motion
           if (reduceMotion()) {
