@@ -78,6 +78,10 @@ title (including on a narrow phone). The label names the theme you switch to:
 it reads Light with a sun when the room is dark, and Dark with a moon when the
 room is light.
 
+## Nest World (`/nest` and the Open World Enter button)
+
+Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180). Enter uses the same mint as `/nest`. If the browser blocks the popup that opens after the pass arrives, the card shows the URL as a clickable link. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set.
+
 ## Featured (CHG-171, title CHG-174)
 
 The Milliway side column has a **Featured** card under Broadcast / Tailgate, with four official

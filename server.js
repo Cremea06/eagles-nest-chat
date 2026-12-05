@@ -35,6 +35,7 @@ const { createAdminConsole, createMessageRate } = require('./lib/adminConsole');
 const turn = require('./lib/turn'); // CHG-176
 const mediamtx = require('./lib/mediamtx'); // CHG-177
 const streamPoc = require('./lib/streamPoc'); // CHG-179
+const nestWorldPass = require('./lib/nestWorldPass'); // CHG-180
 
 const app = express();
 const server = http.createServer(app);
@@ -59,11 +60,14 @@ const nestPlayers = new Map();
 /** @type {Map<string, any>} handleLower -> live /nest socket (one tab per handle) */
 const nestByHandle = new Map();
 
-function purgeExpiredNestMints() {
-  const now = Date.now();
-  for (const [handle, info] of nestMints) {
-    if (!info || info.exp <= now) nestMints.delete(handle);
-  }
+function mintNestWorldPass(socket) {
+  return nestWorldPass.mint(socket, {
+    nestMints,
+    nestCount,
+    nestCap: NEST_CAP,
+    secret: process.env.WORLD_TOKEN_SECRET,
+    onMissingSecret() { console.error('[nest] WORLD_TOKEN_SECRET is not set'); }
+  });
 }
 
 function isRegisteredAuthed(socket) {
@@ -486,58 +490,13 @@ function handleCommand(socket, msg) {
   }
 
   if (command === '/nest') {
-    purgeExpiredNestMints();
-
-    if (nestCount >= NEST_CAP) {
-      socket.emit('system', 'The Nest World is full right now (32). Try again later.');
+    // CHG-180: same mint as the Open World Enter button (world:enter)
+    const result = mintNestWorldPass(socket);
+    if (result.error) {
+      socket.emit('system', result.error);
       return true;
     }
-
-    if (!isRegisteredAuthed(socket)) {
-      socket.emit('system', 'Only registered members can enter Nest World. Type /register or /login first.');
-      return true;
-    }
-
-    const handle = String(socket.username || '').trim();
-    if (!handle) {
-      socket.emit('system', 'Only registered members can enter Nest World. Type /register or /login first.');
-      return true;
-    }
-
-    const existing = nestMints.get(handle.toLowerCase());
-    if (existing && existing.exp > Date.now()) {
-      socket.emit('system', 'You already have an active Nest World pass. Open that link or wait for it to expire (~2 min).');
-      return true;
-    }
-
-    const secret = process.env.WORLD_TOKEN_SECRET;
-    if (!secret) {
-      console.error('[nest] WORLD_TOKEN_SECRET is not set');
-      socket.emit('system', 'Nest World is not configured yet. Try again later.');
-      return true;
-    }
-
-    const jti = crypto.randomUUID();
-    const nonce = crypto.randomBytes(16).toString('hex');
-    const token = jwt.sign(
-      {
-        sub: handle,
-        sid: socket.id,
-        jti,
-        nonce
-      },
-      secret,
-      { expiresIn: 120 }
-    );
-
-    // Track active mint — do NOT increment nestCount in Slice 1
-    nestMints.set(handle.toLowerCase(), {
-      exp: Date.now() + 120000,
-      jti
-    });
-
-    const url = 'https://chat.afirstflag.com/world?token=' + encodeURIComponent(token);
-    socket.emit('system', 'Nest World pass minted (single-use, expires in ~2 minutes). Enter: ' + url);
+    socket.emit('system', nestWorldPass.MESSAGES.mintedPrefix + result.url);
     return true;
   }
 
@@ -1548,6 +1507,16 @@ io.on('connection', (socket) => {
   });
 
   // CHG-162: site-wide Chat pause. Any joiner may flip; boolean only; global 5s cooldown + 3/min per socket.
+  // CHG-180: Open World Enter button. Same mint as /nest; result goes only to this socket.
+  socket.on('world:enter', () => {
+    const result = mintNestWorldPass(socket);
+    if (result.error) {
+      socket.emit('world:error', { message: result.error });
+      return;
+    }
+    socket.emit('world:pass', { url: result.url });
+  });
+
   socket.on('chat:pause:set', (data) => {
     if (!socket.username) return; // not joined yet
     const want = data && typeof data === 'object' && typeof data.paused === 'boolean'

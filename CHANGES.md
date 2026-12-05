@@ -1,3 +1,17 @@
+# CHG-180: Open World Enter mints the same Nest World pass as /nest
+
+Prepared 2026-12-05, committed locally, not pushed, not deployed. Base `c209997` (CHG-179, current `origin/main`). The Open World card's Enter button was emitting `world:enter` and waiting for `world:pass` / `world:error`, but `server.js` had no handler (a known gap since CHG-042), so the card stayed on "Requesting Nest World pass…" forever. The mint used by `/nest` is now a shared function (`lib/nestWorldPass.js`) called by both `/nest` and a new `socket.on('world:enter')` handler. `/nest` behavior and system messages are unchanged. On success the handler emits `world:pass` `{url}` to the requesting socket only; on failure it emits `world:error` `{message}` with the same wording `/nest` uses (not registered, already-active pass, not configured, and also full). The existing one-active-pass rule (~2 min, one per handle) is the spam guard. If the browser blocks the `window.open` that runs after the async reply, the card status line shows the URL as a clickable link (text nodes + a safe `https://chat.afirstflag.com/world?token=…` anchor; no `innerHTML`). `/login`, `/auth`, and `public/world/index.html` are untouched.
+
+| File | Change |
+|---|---|
+| `lib/nestWorldPass.js` (new) | Shared mint: registered-member check, one active pass per handle, `WORLD_TOKEN_SECRET` fail-closed, JWT `sub`/`sid`/`jti`/`nonce` expiring in 120 s, URL `https://chat.afirstflag.com/world?token=…`. Does not increment `nestCount`. |
+| `server.js` | `/nest` calls the shared mint and still emits the same `system` lines. New `world:enter` handler emits `world:pass` / `world:error` to that socket only. |
+| `public/index.html` | After a `world:pass`, if `window.open` is blocked, show a clickable pass URL in `#worldStatus`. Rejects any URL that is not the Nest World pass shape. |
+| `test/nest-world-pass.test.js`, `test/nest-world-pass.server.test.js` (new), `test/theme-toggle.test.js`, `package.json` | Unit tests for the mint and card wiring, plus real-`server.js` socket tests (guest, member, shared map with `/nest`, pass goes only to the requester, not configured, full, `/nest` wording unchanged). Drops the CHG-172 `git diff -- server.js` assertion, which only passed while `server.js` had no uncommitted edits. |
+| `README.md` | Short Nest World / Enter-button note. |
+
+Deploy: `git pull` in `~/chat-app`, then **`pm2 restart "Eagles Nest"`** (`server.js` changed). Rollback: `git revert <hash>` + restart.
+
 # CHG-179: owner-only OBS stream test (WHIP publish + hidden WHEP player) on the existing MediaMTX
 
 Prepared 2026-12-05, committed locally, not pushed, not deployed. Base `c49e361` (CHG-178, current `origin/main`). Proof of concept for creators streaming to the Nest: OBS 33 publishes with its built-in WHIP service to `https://chat.afirstflag.com/mtx/live/poc-andy-test/whip` using one secret Bearer Token (`STREAM_POC_TOKEN`, only in `~/chat-app/.env`), and the owner watches at `/stream-poc`. Reuses the CHG-177 MediaMTX server, nginx `/mtx/` block and auth hook: **no nginx, ufw, MediaMTX config or new port**. Off unless `STREAM_POC_ENABLED=1` and the token has 32+ characters. The page is owner-only (same owner check and `nest_member` cookie as `/admin`), video only (no chat, presence or Go Live state), and gets a 30-minute in-memory read token from `POST /api/stream-poc/watch`; WHEP reads of the PoC path need that token. Every other path goes to the unchanged Go Live rules. `public/index.html`, `lib/mediamtx.js`, the setup scripts, `/login` and `/auth` are unchanged.

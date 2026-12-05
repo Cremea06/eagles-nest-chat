@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
@@ -82,7 +81,3 @@ test('profile and world toggles get the same first-paint labels and are not in #
   assert.doesNotMatch(worldHtml, /#login button/);
 });
 
-test('server.js is unchanged (client-only fix)', () => {
-  const out = execFileSync('git', ['diff', '--', 'server.js'], { cwd: ROOT, encoding: 'utf8' });
-  assert.strictEqual(out, '');
-});
