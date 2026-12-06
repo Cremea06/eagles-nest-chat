@@ -1,4 +1,4 @@
-// CHG-171/184/187: Featured card (roster data file, cache, poll-off, HTTP, parser reuse, client renderer). No network beyond 127.0.0.1.
+// CHG-171/184/187/188: Featured card (roster data file, cache, poll-off, HTTP, parser reuse, client renderer, liveLabel). No network beyond 127.0.0.1.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -147,6 +147,22 @@ test('CREATORS: every place and avatar is valid; the host allow-list is exactly 
   assert.ok(Object.isFrozen(F.CREATORS) && Object.isFrozen(F.CREATORS[0]) && Object.isFrozen(F.CREATORS[0].places));
 });
 
+test('CREATORS: only Alex Jones has a liveLabel/liveLink override; check is still his Rumble channel', () => {
+  const aj = byId('alexjones');
+  assert.strictEqual(aj.channel, 'https://rumble.com/c/TheAlexJonesShowLive');
+  assert.strictEqual(aj.liveLabel, 'X');
+  assert.strictEqual(aj.liveLink, 'https://x.com/RealAlexJones');
+  assert.ok(aj.places.some((p) => p.platform === 'x' && p.url === aj.liveLink));
+  assert.ok(F.AVATAR_RE.test(aj.avatar) && aj.avatar.startsWith('https://hugh.cdn.rumble.cloud/'), 'avatar stays the Rumble CDN portrait');
+  assert.strictEqual(aj.primary.url, 'https://rumble.com/c/TheAlexJonesShowLive');
+  for (const c of F.CREATORS) {
+    if (c.id === 'alexjones') continue;
+    assert.ok(!('liveLabel' in c) && !('liveLink' in c), c.id + ' must not have a live override');
+  }
+  assert.deepStrictEqual([...F.LIVE_LABELS], ['Rumble', 'YouTube', 'X', 'Kick', 'Twitch', 'Truth Social']);
+  assert.deepStrictEqual(Object.keys(Card.LIVE_ON).sort(), [...F.LIVE_LABELS].sort(), 'browser and server live labels must match');
+});
+
 test('loadRoster rejects bad data: lookalike hosts, http, query, login, bad avatars, bad liveCheck, duplicates', () => {
   const ok = { id: 'a', name: 'A', avatar: null, liveCheck: null, places: [{ platform: 'x', url: 'https://x.com/a' }] };
   assert.strictEqual(F.loadRoster({ creators: [ok] }).length, 1);
@@ -174,6 +190,39 @@ test('loadRoster rejects bad data: lookalike hosts, http, query, login, bad avat
   assert.throws(() => F.loadRoster({}), /featured roster/);
 });
 
+test('loadRoster rejects bad liveLabel/liveLink and requires them together, on a liveCheck, as a place, with a matching host', () => {
+  const rumble = { platform: 'rumble', url: 'https://rumble.com/c/TheAlexJonesShowLive' };
+  const x = { platform: 'x', url: 'https://x.com/RealAlexJones' };
+  const base = { id: 'a', name: 'A', avatar: null, liveCheck: rumble.url, places: [rumble, x], liveLabel: 'X', liveLink: x.url };
+  const got = F.loadRoster({ creators: [base] })[0];
+  assert.strictEqual(got.liveLabel, 'X');
+  assert.strictEqual(got.liveLink, x.url);
+  const bad = (patch, why) => assert.throws(() => F.loadRoster({ creators: [{ ...base, ...patch }] }), /featured roster/, why);
+  const { liveLink: _omitLink, ...noLink } = base;
+  const { liveLabel: _omitLabel, ...noLabel } = base;
+  assert.throws(() => F.loadRoster({ creators: [noLink] }), /featured roster/, 'liveLink missing');
+  assert.throws(() => F.loadRoster({ creators: [noLabel] }), /featured roster/, 'liveLabel missing');
+  bad({ liveLabel: 'Twitter' }, 'unknown label');
+  bad({ liveLabel: 'x' }, 'wrong case');
+  bad({ liveLabel: 'LIVE on X' }, 'badge sentence is not a label');
+  bad({ liveLabel: 'X<script>' }, 'markup in label');
+  bad({ liveLabel: 'Kick' }, 'Kick label with an x.com link');
+  bad({ liveLink: 'https://twitter.com/RealAlexJones' }, 'twitter.com is not an allowed host');
+  bad({ liveLink: 'http://x.com/RealAlexJones' }, 'http');
+  bad({ liveLink: 'https://x.com.evil.io/RealAlexJones' }, 'lookalike host');
+  bad({ liveLink: 'https://x.com/RealAlexJones?utm=1' }, 'query');
+  bad({ liveLink: 'https://x.com/RealAlexJones#h' }, 'hash');
+  bad({ liveLink: 'https://user:pw@x.com/RealAlexJones' }, 'login');
+  bad({ liveLink: 'javascript:alert(1)' }, 'js url');
+  bad({ liveLink: 'https://x.com/elonmusk' }, 'allowed host but not one of this creator\'s places');
+  assert.throws(() => F.loadRoster({
+    creators: [{ id: 'b', name: 'B', avatar: null, places: [x], liveLabel: 'X', liveLink: x.url }],
+  }), /featured roster/, 'override requires a liveCheck');
+  assert.ok(F.validLiveLink('https://x.com/RealAlexJones'));
+  assert.ok(!F.validLiveLink('https://twitter.com/RealAlexJones'));
+  assert.ok(!F.validLiveLink('https://pbs.twimg.com/profile_images/1/a.jpg'));
+});
+
 test('snapshot with polling off is live:false, checkedAt null, no fetches', async () => {
   const calls = [];
   const api = F.createFeatured({
@@ -189,6 +238,7 @@ test('snapshot with polling off is live:false, checkedAt null, no fetches', asyn
     assert.strictEqual(c.live, false);
     assert.ok(!('watchUrl' in c));
     assert.ok(!('liveOn' in c));
+    assert.ok(!('liveLink' in c));
     assert.ok(c.href.startsWith('https://') && c.places.length >= 1 && c.places[0].url === c.href);
     assert.strictEqual(c.checked, !LINK_ONLY.includes(c.id));
     assert.strictEqual('channel' in c, c.checked);
@@ -199,7 +249,7 @@ test('snapshot with polling off is live:false, checkedAt null, no fetches', asyn
   assert.strictEqual(api.snapshot().checkedAt, null);
 });
 
-test('refresh uses findLiveVideo; live watchUrl + "Rumble" only; checkable channels in roster order; link-only never fetched; cache skips rerun', async () => {
+test('refresh uses findLiveVideo; live watchUrl + "Rumble" except Alex Jones (LIVE on X); checkable channels in roster order; link-only never fetched; cache skips rerun', async () => {
   const pages = {};
   for (const c of F.CREATORS) if (c.channel) pages[c.channel] = vid({ id: 'v1' + c.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6), live: false, ch: c.channel });
   pages['https://rumble.com/c/DrDisrespect'] = vid({ id: 'v9zz', live: true, ch: 'https://rumble.com/c/DrDisrespect' });
@@ -207,6 +257,7 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" only; checkable chann
   pages['https://rumble.com/c/Asmongold'] = vid({ id: 'v3cc', live: true, ph: true, ch: 'https://rumble.com/c/Asmongold' });
   pages['https://rumble.com/c/StevenCrowder'] = vid({ id: 'v4dd', live: true, ch: 'https://rumble.com/c/StevenCrowder' });
   pages['https://rumble.com/c/TheSamHydeShow'] = vid({ id: 'v5ee', live: true, ch: 'https://rumble.com/c/TheSamHydeShow' });
+  pages['https://rumble.com/c/TheAlexJonesShowLive'] = vid({ id: 'v7eh', live: true, ch: 'https://rumble.com/c/TheAlexJonesShowLive' });
   const order = [];
   const fake = async (u) => {
     order.push(u);
@@ -233,7 +284,19 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" only; checkable chann
   assert.strictEqual(m.stevencrowder.watchUrl, 'https://rumble.com/v4dd-ep.html');
   assert.strictEqual(m.samhyde.live, true);       // primary link stays MDE.tv, the badge comes from the Rumble channel
   assert.strictEqual(m.samhyde.href, 'https://www.mde.tv/');
-  for (const id of LINK_ONLY) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, false); assert.ok(!('liveOn' in m[id])); }
+  assert.strictEqual(m.samhyde.liveOn, 'Rumble');
+  assert.ok(!('liveLink' in m.samhyde));
+  assert.strictEqual(m.stevencrowder.liveOn, 'Rumble');
+  assert.ok(!('liveLink' in m.stevencrowder));
+  assert.strictEqual(m.alexjones.live, true);
+  assert.strictEqual(m.alexjones.checked, true);
+  assert.strictEqual(m.alexjones.channel, 'https://rumble.com/c/TheAlexJonesShowLive');
+  assert.strictEqual(m.alexjones.href, 'https://rumble.com/c/TheAlexJonesShowLive'); // primary stays the Rumble channel
+  assert.strictEqual(m.alexjones.liveOn, 'X');
+  assert.strictEqual(m.alexjones.liveLink, 'https://x.com/RealAlexJones');
+  assert.ok(!('watchUrl' in m.alexjones), 'a liveLink override does not also send the Rumble watch URL');
+  assert.ok(m.alexjones.avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
+  for (const id of LINK_ONLY) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, false); assert.ok(!('liveOn' in m[id])); assert.ok(!('liveLink' in m[id])); }
   for (const c of s.creators) assert.ok(!('title' in c) && !JSON.stringify(c).includes('"ep"'), 'no stream titles in the payload');
   assert.ok(s.checkedAt);
   const before = order.length;
@@ -497,8 +560,8 @@ test('featured-card.js: arrange puts live creators first, keeps roster order oth
     { id: 'noname', href: 'https://x.com/n' }, null, 7,
   ]);
   assert.deepStrictEqual(mixed.map((r) => r.c.id), ['ok']);
-  // "live" must name Rumble; a live flag with another platform name is ignored (no badge, primary link)
-  const odd = Card.arrange([apiCreator('a', 'A', { live: true, extra: { liveOn: 'Kick', href: 'https://x.com/a' } })]);
+  // "live" must name an allow-listed liveOn; an unknown platform name is ignored (no badge, primary link)
+  const odd = Card.arrange([apiCreator('a', 'A', { live: true, extra: { liveOn: 'Twitter', href: 'https://x.com/a' } })]);
   assert.strictEqual(odd[0].live, false);
   // live row links to the Rumble watch page only when it is a real watch URL, else to the primary place
   const w = Card.arrange([apiCreator('samhyde', 'Sam Hyde', { live: true, watchUrl: 'https://rumble.com/v5ee-ep.html', extra: { href: 'https://www.mde.tv/' } })]);
@@ -506,6 +569,20 @@ test('featured-card.js: arrange puts live creators first, keeps roster order oth
   const w2 = Card.arrange([apiCreator('samhyde', 'Sam Hyde', { live: true, watchUrl: 'https://evil.io/v5ee-ep.html', extra: { href: 'https://www.mde.tv/' } })]);
   assert.strictEqual(w2[0].href, 'https://www.mde.tv/');
   assert.strictEqual(w2[0].live, true);
+  // liveLink (allowed host) wins over a Rumble watchUrl
+  const xlive = Card.arrange([apiCreator('alexjones', 'Alex Jones', {
+    live: true, watchUrl: 'https://rumble.com/v7eh-ep.html',
+    extra: { liveOn: 'X', liveLink: 'https://x.com/RealAlexJones', href: 'https://rumble.com/c/TheAlexJonesShowLive' },
+  })]);
+  assert.strictEqual(xlive[0].live, true);
+  assert.strictEqual(xlive[0].href, 'https://x.com/RealAlexJones');
+  // a bad liveLink is ignored; a real watchUrl is still used
+  const badLink = Card.arrange([apiCreator('alexjones', 'Alex Jones', {
+    live: true, watchUrl: 'https://rumble.com/v7eh-ep.html',
+    extra: { liveOn: 'X', liveLink: 'https://evil.io/pwn', href: 'https://rumble.com/c/TheAlexJonesShowLive' },
+  })]);
+  assert.strictEqual(badLink[0].live, true);
+  assert.strictEqual(badLink[0].href, 'https://rumble.com/v7eh-ep.html');
 });
 
 test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initials without an image, safe hrefs', () => {
@@ -565,6 +642,36 @@ test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(imgs.length, F.CREATORS.filter((c) => c.avatar).length);
   assert.strictEqual(imgs.length, 29);
   assert.strictEqual(list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'span' && e.classList.has('featured-initials')).length, 0);
+});
+
+test('featured-card.js render: Alex Jones live badge is "LIVE on X" and the row opens his X profile; others stay "LIVE on Rumble"', () => {
+  const doc = fakeDoc();
+  const list = doc.createElement('ul');
+  const card = Card.create({ doc, list, fetchFn: async () => { throw new Error('unused'); } });
+  const snap = fullSnapshot(
+    ['alexjones', 'stevencrowder'],
+    { stevencrowder: 'https://rumble.com/v4dd-ep.html', alexjones: 'https://rumble.com/v7eh-ep.html' },
+  );
+  const aj = snap.creators.find((c) => c.id === 'alexjones');
+  aj.liveOn = 'X';
+  aj.liveLink = 'https://x.com/RealAlexJones';
+  delete aj.watchUrl;
+  assert.strictEqual(card.render(snap), true);
+  const row = (id) => list.children.find((li) => li.children[0].getAttribute('data-featured-id') === id).children[0];
+  assert.strictEqual(list.children[0].children[0].getAttribute('data-featured-id'), 'alexjones');
+  assert.strictEqual(row('alexjones').getAttribute('href'), 'https://x.com/RealAlexJones');
+  assert.strictEqual(row('alexjones').getAttribute('title'), 'Alex Jones is live on X');
+  const ajBadge = row('alexjones').find('featured-live');
+  assert.strictEqual(ajBadge.hidden, false);
+  assert.strictEqual(ajBadge.find('featured-live-text').textContent, 'LIVE on X');
+  assert.strictEqual(row('alexjones').children[0].tag, 'img');
+  assert.strictEqual(row('alexjones').children[0].getAttribute('src'), byId('alexjones').avatar);
+  assert.ok(!/twimg|ytimg|googleusercontent/.test(row('alexjones').children[0].getAttribute('src')));
+  assert.strictEqual(row('stevencrowder').getAttribute('href'), 'https://rumble.com/v4dd-ep.html');
+  assert.strictEqual(row('stevencrowder').find('featured-live-text').textContent, 'LIVE on Rumble');
+  assert.strictEqual(row('stevencrowder').getAttribute('title'), 'Steven Crowder is live on Rumble');
+  assert.strictEqual(row('elonmusk').getAttribute('href'), 'https://x.com/elonmusk');
+  assert.strictEqual(row('elonmusk').find('featured-live').hidden, true);
 });
 
 test('featured-card.js render: a refresh updates badges and reorders only when needed; scroll and rows are kept', () => {

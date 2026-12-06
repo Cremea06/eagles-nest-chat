@@ -82,7 +82,7 @@ room is light.
 
 Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180, popup-block wording CHG-181). Enter uses the same mint as `/nest`. If the tab opens, the card says Nest World opened in a new tab (it does not show the pass URL). If the browser really blocks the popup, the card shows a short clickable "Open Nest World" label, not the raw token URL. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set. Once inside, you can walk around the courtyard on your own screen (CHG-183): Left/Right or A/D turn in place, and Up/Down or W/S walk forward or back. On a phone, the on-screen arrows work the same way. Other members do not see you move yet.
 
-## Featured (CHG-171, title CHG-174, roster CHG-184 and CHG-187, avatars CHG-185 through CHG-187)
+## Featured (CHG-171, title CHG-174, roster CHG-184 and CHG-187, avatars CHG-185 through CHG-187, live badge CHG-188)
 
 The Milliway side column has a **Featured** card under Broadcast / Tailgate with 29 creators, in this order:
 Nicholas J. Fuentes, Dr Disrespect, Russell Brand, Asmongold, Joel Webbon, Myron Gaines, Alex Jones, Andrew
@@ -92,13 +92,19 @@ Crusader, John McEntee, Kanye West, Ryad Fudl, Robert Greene, and Justin Waller.
 list scrolls inside the card (about five rows and a peek of the sixth). Each row is a round avatar and a name
 that opens that creator's primary official page in a new tab. A creator who is live right now moves to the top
 and shows a red **LIVE on Rumble** badge (nothing else: no stream title); their row then opens the Rumble watch
-page. The rest keep roster order.
+page. The one exception is Alex Jones: his live flag is still taken from his official Rumble channel
+(`c/TheAlexJonesShowLive`), but when he is live the badge reads **LIVE on X** and the row opens his official X
+profile, https://x.com/RealAlexJones. The rest keep roster order.
 
 The roster is a data file, `lib/featuredRoster.json`, changed only when Andy asks. Each creator has an `id`, a
 `name`, an `avatar` (an official Rumble CDN profile image, a same-origin `/featured-avatars/` file, or `null`), a list of official `places` (Rumble,
 YouTube, X, Kick, Twitch, Truth Social, official site; the **first place is the row's link**), and an optional
 `liveCheck`: an official `https://rumble.com/c/<name>` channel that must also be one of the places. The schema
-allows one `liveCheck` string per creator, not two. Every place is
+allows one `liveCheck` string per creator, not two. A creator with a `liveCheck` may also set `liveLabel` and
+`liveLink` together (both or neither) to change the badge text and the live-row link. `liveLabel` must be one
+of an allow-list (Rumble, YouTube, X, Kick, Twitch, Truth Social); `liveLink` must be an https URL on an allowed
+host that matches that label, with no query, port or login, and must also be one of the creator's places. Alex
+Jones is the only row that uses this today (`liveLabel` X, `liveLink` https://x.com/RealAlexJones). Every place is
 checked at load time against exact hostnames for its platform (https, no query, port or login), so a bad entry
 fails the tests instead of reaching the page. Creators with a `liveCheck` get a live badge: the original four,
 Myron Gaines (Fresh & Fit), Alex Jones, Andrew Branca, Sam Hyde, Donald Trump, Tim Pool (Timcast IRL), Steven
@@ -132,7 +138,8 @@ their initials in the circle. Nothing is hotlinked from X or YouTube.
 
 `GET /api/featured` (same origin, 30 requests a minute per visitor) returns the list plus cached live
 flags. Each creator has `id`, `name`, `avatar`, `href` (the primary place), `platform`, `places`, `checked`
-(`false` for links-only), `live`, and, when live, `liveOn` ("Rumble") and `watchUrl`. Live checks reuse
+(`false` for links-only), `live`, and, when live, `liveOn` (usually "Rumble") plus either `watchUrl` (the
+Rumble watch page) or `liveLink` (an official override, such as Alex Jones's X profile). Live checks reuse
 Tailgate's Rumble channel-page parser, but they do **not** call oEmbed and they do **not** change the shared
 Tailgate window (that stays admin-controlled via `POST /api/tailgate`). Checks run on demand when a visitor
 hits the endpoint and the cache is stale, at most once every 120 seconds (set `FEATURED_CACHE_MS` between 60000
@@ -142,8 +149,9 @@ for that creator. Set `FEATURED_POLL=0` to keep the card and make no Rumble requ
 fetched twice. The card itself is drawn by `public/featured-card.js`, which re-checks every link against the same
 exact hostnames and only ever sends a GET.
 
-Clicking a live creator still goes out to Rumble. Pinning that show into the room's Tailgate window is
-an admin step (`POST /api/tailgate`), not something the card does on its own.
+Clicking a live creator still goes out to Rumble, except Alex Jones's live row, which goes to his official
+X profile. Pinning a show into the room's Tailgate window is an admin step (`POST /api/tailgate`), not
+something the card does on its own.
 
 ## Admin console (CHG-173, read-only)
 

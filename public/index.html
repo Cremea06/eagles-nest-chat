@@ -1194,9 +1194,10 @@
   </aside>
 
 
-  <!-- CHG-171/184: Featured. These four rows are only the first paint; public/featured-card.js replaces them with the full
-       roster from GET /api/featured (lib/featuredRoster.json): live creators first, the list scrolls, badge "LIVE on Rumble".
-       Avatars from Rumble's CDN or /featured-avatars/ (initials when a creator has none); credit below. Links out; does not change the shared Tailgate. -->
+  <!-- CHG-171/184/188: Featured. These four rows are only the first paint; public/featured-card.js replaces them with the full
+       roster from GET /api/featured (lib/featuredRoster.json): live creators first, the list scrolls, badge "LIVE on Rumble"
+       (or "LIVE on X" when a creator has a liveLabel override). Avatars from Rumble's CDN or /featured-avatars/
+       (initials when a creator has none); credit below. Links out; does not change the shared Tailgate. -->
   <aside id="featuredCard" class="glass">
     <div class="live-head">
       <h3>Featured</h3>
@@ -1513,8 +1514,9 @@
     socket.on('tailgate:play', applyTailgatePlay);
     fetch('/api/tailgate', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(st => { if (st) applyTailgate(st); }).catch(() => {});
 
-    // CHG-171/184: Featured card. GET /api/featured only; never POSTs /api/tailgate or changes the shared window.
-    // A live creator links to the Rumble watch page; everyone else links to their primary official place. See public/featured-card.js.
+    // CHG-171/184/188: Featured card. GET /api/featured only; never POSTs /api/tailgate or changes the shared window.
+    // A live creator links to the Rumble watch page, or to liveLink when the API sends one; everyone else links to
+    // their primary official place. See public/featured-card.js.
     var featuredCard = AFF_featuredCard.create({ doc: document, list: document.getElementById('featuredList'), fetchFn: function (u, o) { return fetch(u, o); } });
     featuredCard.load();
     setInterval(featuredCard.load, 120000);

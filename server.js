@@ -112,8 +112,8 @@ app.all('/api/wx', require('./lib/wx').wxRoute());
 const tailgateState = tailgate.createTailgateState({ file: path.join(__dirname, 'tailgate.json') });
 app.all('/api/tailgate', tailgate.tailgateRoute(tailgateState));
 
-// CHG-171/184/187: GET /api/featured -> the Featured roster (lib/featuredRoster.json, 29 creators) + cached live flags (no secrets).
-// Only creators with a Rumble liveCheck are polled; the rest are links.
+// CHG-171/184/187/188: GET /api/featured -> the Featured roster (lib/featuredRoster.json, 29 creators) + cached live flags (no secrets).
+// Only creators with a Rumble liveCheck are polled; the rest are links. A liveLabel/liveLink pair (Alex Jones: LIVE on X) changes the badge and live link only.
 // FEATURED_POLL=0 disables outbound Rumble checks (the card still renders; live is always false).
 // Cache default 120 s (FEATURED_CACHE_MS, clamped 60–300 s). On-demand, stale-while-revalidate; 30/min per client.
 // Reuses a fresh Tailgate live result for nickjfuentes so that channel is not fetched twice. Does not POST or

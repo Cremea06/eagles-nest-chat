@@ -1,3 +1,21 @@
+# CHG-188: Alex Jones live badge reads "LIVE on X"
+
+Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `5ac64d3` (CHG-187, current `origin/main`). Alex Jones's Featured row still uses his official Rumble channel (`c/TheAlexJonesShowLive`) to decide whether he is live. When he is live, the badge reads **LIVE on X** instead of **LIVE on Rumble**, and the row opens his official X profile, https://x.com/RealAlexJones (verified, active). The live flag is not taken from X, and there is no X API key or scrape. This is a per-creator roster override: optional `liveLabel` and `liveLink` must be set together, `liveLabel` is an allow-listed platform name, and `liveLink` must be an https URL on an allowed host that matches that label and is also one of the creator's places. Everyone else is unchanged (still "LIVE on Rumble" and the Rumble watch page). His Rumble CDN avatar is unchanged. Nothing is hotlinked from X or YouTube. `/login` and `/auth` are untouched. The card never POSTs `/api/tailgate`. The admin page still shows only a generic LIVE tag, not the platform name.
+
+| File | Change |
+|---|---|
+| `lib/featuredRoster.json` | Alex Jones gets `liveLabel` "X" and `liveLink` https://x.com/RealAlexJones. |
+| `lib/featured.js` | Validate and apply `liveLabel`/`liveLink`; when set, a live payload sends `liveOn` and `liveLink` and omits `watchUrl`. |
+| `public/featured-card.js` | Allow-listed `liveOn` values include X; a `liveLink` is preferred over a Rumble `watchUrl`. |
+| `public/index.html` | Comments only. |
+| `test/featured.test.js` | Override for Alex, other creators unchanged, bad hosts and labels rejected. |
+| `CHANGES.md`, `README.md` | This entry; Featured section describes the Alex Jones badge and link. |
+| `.env.example`, `server.js` | Comments only. |
+
+Unchanged: `public/featured-avatars/`, `package.json`, `public/world/index.html`, `/login`, `/auth`, the 29-row roster order, and the 13 Rumble live checks.
+
+Deploy needs `git pull` and `pm2 restart "Eagles Nest"` (the roster file and `lib/featured.js` load at server start), then a hard refresh. Rollback: `git revert` this commit (do not `git reset --hard`).
+
 # CHG-187: 15 more Featured creators (Dyer through Waller)
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Stacked on unpushed CHG-186 (`8246848`). Andy asked to add Jay Dyer, Beardson Beardly, Harrison Smith, Clavicular, Jess Elofson, Mike Benz, Chud the Builder, James Fishback, Kagan Dunlap, Gypsy Crusader, John McEntee, Kanye West, Ryad Fudl, Robert Greene and Justin Waller, in that order, after the existing 14. The card now lists 29 creators. All 29 are always shown; the list still scrolls (286 px). Only a `rumble.com/c/` `liveCheck` gets a live badge: Jay Dyer (`c/JayDyer`) and Harrison Smith (`c/TheWarRoomLive`) are the two new checks, for 13 Rumble channels per cycle (the previous 11 plus these two). There is no cap on the number of checks; they still run one after another inside the existing 120 s cache and 30/min API limit. The schema allows one `liveCheck` string per creator, so Harrison's archive channel `c/WarRoomRumble` is a second place, not a second live check. Everyone else in the new fifteen is a link only (no Rumble `/user/` reader in this CHG). Kanye West's `c/kanyeYEwest` is a place only, with no `liveCheck`. Avatars: nine official Rumble CDN profile images, plus six new same-origin `/featured-avatars/` files (Jess Elofson's official X profile picture saved locally and never hotlinked; James Fishback, CC BY-SA 4.0, attribution in README; John McEntee, CC0; Kanye West, public-domain 2009 photograph; Ryad Fudl, local crop of his official Kick profile picture; Robert Greene, CC BY-SA 2.0, attribution in README). `AVATAR_RE` and the host allow-list are unchanged (no new official-site hosts). Roster order of the first 14, `/login` and `/auth` are unchanged. The card never POSTs `/api/tailgate`.

@@ -69,6 +69,8 @@
       "name": "Alex Jones",
       "avatar": "https://hugh.cdn.rumble.cloud/video/z8/M/Q/g/E/MQgEa.baa-TheAlexJonesShowLive-tequ21.jpeg",
       "liveCheck": "https://rumble.com/c/TheAlexJonesShowLive",
+      "liveLabel": "X",
+      "liveLink": "https://x.com/RealAlexJones",
       "places": [
         { "platform": "rumble", "url": "https://rumble.com/c/TheAlexJonesShowLive" },
         { "platform": "site", "url": "https://www.alexjoneslive.com/show/" },
