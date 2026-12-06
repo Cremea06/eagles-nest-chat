@@ -81,7 +81,7 @@
     {
       "id": "andrewbranca",
       "name": "Andrew Branca",
-      "avatar": null,
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/3/H/3/c/3H3ca.baa.2-lawofselfdefense-t0jbs1.jpeg",
       "liveCheck": "https://rumble.com/c/TheBrancaShow",
       "places": [
         { "platform": "rumble", "url": "https://rumble.com/c/TheBrancaShow" },
@@ -94,7 +94,7 @@
     {
       "id": "samhyde",
       "name": "Sam Hyde",
-      "avatar": null,
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/8/5/6/D/856Da.baa-TheSamHydeShow-t9hrvl.png",
       "liveCheck": "https://rumble.com/c/TheSamHydeShow",
       "places": [
         { "platform": "site", "url": "https://www.mde.tv/" },
@@ -105,7 +105,7 @@
     {
       "id": "donaldtrump",
       "name": "Donald Trump",
-      "avatar": null,
+      "avatar": "/featured-avatars/donaldtrump.jpg",
       "liveCheck": "https://rumble.com/c/DonaldTrump",
       "places": [
         { "platform": "rumble", "url": "https://rumble.com/c/DonaldTrump" },

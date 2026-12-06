@@ -82,7 +82,7 @@ room is light.
 
 Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180, popup-block wording CHG-181). Enter uses the same mint as `/nest`. If the tab opens, the card says Nest World opened in a new tab (it does not show the pass URL). If the browser really blocks the popup, the card shows a short clickable "Open Nest World" label, not the raw token URL. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set. Once inside, you can walk around the courtyard on your own screen (CHG-183): Left/Right or A/D turn in place, and Up/Down or W/S walk forward or back. On a phone, the on-screen arrows work the same way. Other members do not see you move yet.
 
-## Featured (CHG-171, title CHG-174, roster CHG-184)
+## Featured (CHG-171, title CHG-174, roster CHG-184, avatars CHG-185)
 
 The Milliway side column has a **Featured** card under Broadcast / Tailgate with 14 creators, in this order:
 Nicholas J. Fuentes, Dr Disrespect, Russell Brand, Asmongold, Joel Webbon, Myron Gaines, Alex Jones, Andrew
@@ -93,7 +93,7 @@ and shows a red **LIVE on Rumble** badge (nothing else: no stream title); their 
 page. The rest keep roster order.
 
 The roster is a data file, `lib/featuredRoster.json`, changed only when Andy asks. Each creator has an `id`, a
-`name`, an `avatar` (an official Rumble CDN profile image, or `null`), a list of official `places` (Rumble,
+`name`, an `avatar` (an official Rumble CDN profile image, a same-origin `/featured-avatars/` file, or `null`), a list of official `places` (Rumble,
 YouTube, X, Kick, Twitch, Truth Social, official site; the **first place is the row's link**), and an optional
 `liveCheck`: an official `https://rumble.com/c/<name>` channel that must also be one of the places. Every place is
 checked at load time against exact hostnames for its platform (https, no query, port or login), so a bad entry
@@ -105,10 +105,14 @@ YouTube, Kick or Twitch would need a different checker. Sam Hyde's row links to 
 Rumble channel. The extra places are kept in the file for those later checkers; the card only uses the first.
 
 Images and channels are credited on the card: "Images and channels courtesy of Rumble", with a link to
-https://rumble.com/, plus a note that the other rows open each creator's own official pages. Avatars are
+https://rumble.com/, plus a note that the other rows open each creator's own official pages. Most avatars are
 **hotlinked** from Rumble's official CDN (`hugh.cdn.rumble.cloud`), which allows cross-origin use
-(`Access-Control-Allow-Origin: *`). Milliway does not copy or host the image files. A creator without a verified
-Rumble avatar shows their initials in the circle. Nothing is hotlinked from X or YouTube.
+(`Access-Control-Allow-Origin: *`). Donald Trump's circle is a same-origin file,
+`public/featured-avatars/donaldtrump.jpg`: a 150×150 crop of the official 2 June 2025 White House portrait
+(Daniel Torok; U.S. government work, public domain). The avatar allow-list accepts only those two sources
+(the local path is `/featured-avatars/<id>.png|jpg|jpeg|webp` with no slashes or `..`). A creator without a
+verified avatar (Joel Webbon, Elon Musk, Zherka) shows their initials in the circle. Nothing is hotlinked
+from X or YouTube.
 
 `GET /api/featured` (same origin, 30 requests a minute per visitor) returns the list plus cached live
 flags. Each creator has `id`, `name`, `avatar`, `href` (the primary place), `platform`, `places`, `checked`

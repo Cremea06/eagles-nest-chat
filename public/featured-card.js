@@ -2,8 +2,8 @@
    lib/featuredRoster.json) into #featuredList. GET only: it never POSTs /api/tailgate and never changes the shared Tailgate.
    Live creators sort to the top (stable, otherwise roster order). Each row is one link: the creator's primary official place,
    or the live Rumble watch page while they are live. Badge text is only "LIVE on Rumble" (never a stream title).
-   Every URL is re-checked here against exact hostnames before it becomes an href, and the only images are official Rumble CDN
-   avatars; a creator without one gets initials. Nothing is hotlinked from X or YouTube.
+   Every URL is re-checked here against exact hostnames before it becomes an href. Images are official Rumble CDN avatars
+   or a same-origin /featured-avatars/ file; a creator without one gets initials. Nothing is hotlinked from X or YouTube.
    Loaded by public/index.html; also required by test/. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -17,7 +17,8 @@
   ];
   var ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
   var WATCH_RE = /^https:\/\/rumble\.com\/v[A-Za-z0-9_-]+\.html$/;
-  var AVATAR_RE = /^https:\/\/hugh\.cdn\.rumble\.cloud\/video\/[A-Za-z0-9/_.-]+\.(?:png|jpe?g|webp)$/;
+  // Same rule as AVATAR_RE in lib/featured.js: official Rumble CDN, or /featured-avatars/<id>.png|jpg|jpeg|webp.
+  var AVATAR_RE = /^(?:https:\/\/hugh\.cdn\.rumble\.cloud\/video\/[A-Za-z0-9/_.-]+|\/featured-avatars\/[A-Za-z0-9_-]+)\.(?:png|jpe?g|webp)$/;
   var PLATFORM_LABEL = { rumble: 'Rumble', youtube: 'YouTube', x: 'X', kick: 'Kick', twitch: 'Twitch', truthsocial: 'Truth Social', site: 'official site' };
   var LIVE_ON = { Rumble: 'Rumble' }; // the only live platform today; a later checker adds its own name here
 
@@ -157,5 +158,5 @@
     return { render: render, load: load };
   }
 
-  return { HOSTS: HOSTS, safeUrl: safeUrl, safeWatch: safeWatch, safeAvatar: safeAvatar, initials: initials, arrange: arrange, create: create };
+  return { HOSTS: HOSTS, AVATAR_RE: AVATAR_RE, safeUrl: safeUrl, safeWatch: safeWatch, safeAvatar: safeAvatar, initials: initials, arrange: arrange, create: create };
 });

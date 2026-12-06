@@ -88,13 +88,18 @@ test('CREATORS: every place and avatar is valid; the host allow-list is exactly 
       assert.ok(c.places.some((p) => p.platform === 'rumble' && p.url === c.channel));
     }
     assert.ok(c.avatar === null || F.AVATAR_RE.test(c.avatar), c.id + ' avatar');
-    if (c.avatar) assert.ok(c.avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
+    if (c.avatar) {
+      assert.ok(c.avatar.startsWith('https://hugh.cdn.rumble.cloud/') || c.avatar.startsWith('/featured-avatars/'), c.id);
+    }
     assert.ok(!JSON.stringify(c).match(/ytimg|ggpht|googleusercontent|twimg/), c.id + ': no X/YouTube image hotlinks');
   }
   assert.deepStrictEqual([...used].sort(), [...F.ALLOWED_HOSTS].sort());
-  // the original four keep their Rumble avatars; creators without a verified Rumble avatar show initials
+  // the original four keep their Rumble avatars; Branca and Hyde are official Rumble CDN; Trump is a local official portrait
   for (const id of ORDER.slice(0, 4)) assert.ok(byId(id).avatar, id);
-  for (const id of ['joelwebbon', 'andrewbranca', 'samhyde', 'donaldtrump', 'elonmusk', 'zherka']) assert.strictEqual(byId(id).avatar, null, id);
+  assert.ok(byId('andrewbranca').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
+  assert.ok(byId('samhyde').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
+  assert.strictEqual(byId('donaldtrump').avatar, '/featured-avatars/donaldtrump.jpg');
+  for (const id of ['joelwebbon', 'elonmusk', 'zherka']) assert.strictEqual(byId(id).avatar, null, id);
   // the file is frozen at load so nothing mutates the roster at runtime
   assert.ok(Object.isFrozen(F.CREATORS) && Object.isFrozen(F.CREATORS[0]) && Object.isFrozen(F.CREATORS[0].places));
 });
@@ -116,6 +121,8 @@ test('loadRoster rejects bad data: lookalike hosts, http, query, login, bad avat
   bad({ places: [] }, 'no places');
   bad({ avatar: 'https://i.ytimg.com/vi/abc/hq.jpg' }, 'youtube thumbnail avatar');
   bad({ avatar: 'https://pbs.twimg.com/profile_images/1/a.jpg' }, 'x avatar');
+  bad({ avatar: '/featured-avatars/../donaldtrump.jpg' }, 'local path traversal');
+  bad({ avatar: 'https://whitehouse.gov/portrait.jpg' }, 'other host');
   bad({ liveCheck: 'https://rumble.com/user/NXRStudios' }, 'liveCheck must be a /c/ channel');
   bad({ liveCheck: 'https://rumble.com/c/other' }, 'liveCheck must be one of the places');
   bad({ id: 'bad id!' }, 'id');
@@ -358,6 +365,60 @@ test('featured-card.js: its host list is exactly the server allow-list; safeUrl 
   assert.strictEqual(Card.safeAvatar('https://pbs.twimg.com/a.jpg'), null);
 });
 
+test('AVATAR_RE: official Rumble CDN and same-origin /featured-avatars/ only; traversal and other hosts rejected', () => {
+  const fs = require('fs');
+  const path = require('path');
+  assert.strictEqual(Card.AVATAR_RE.source, F.AVATAR_RE.source, 'browser and server must use the same avatar rule');
+  const okRoster = { id: 'a', name: 'A', liveCheck: null, places: [{ platform: 'x', url: 'https://x.com/a' }] };
+  const accepted = [
+    byId('nickjfuentes').avatar,
+    byId('andrewbranca').avatar,
+    byId('samhyde').avatar,
+    '/featured-avatars/donaldtrump.jpg',
+    '/featured-avatars/a.png',
+    '/featured-avatars/a-b_1.webp',
+    '/featured-avatars/x.jpeg',
+  ];
+  for (const u of accepted) {
+    assert.ok(F.AVATAR_RE.test(u), 'accept ' + u);
+    assert.strictEqual(Card.safeAvatar(u), u, 'safeAvatar accept ' + u);
+  }
+  assert.strictEqual(F.loadRoster({ creators: [{ ...okRoster, avatar: '/featured-avatars/donaldtrump.jpg' }] })[0].avatar, '/featured-avatars/donaldtrump.jpg');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'featured-avatars', 'donaldtrump.jpg')));
+
+  const rejected = [
+    '/featured-avatars/../donaldtrump.jpg',
+    '/featured-avatars/..%2Fsecret.jpg',
+    '/featured-avatars/%2e%2e/secret.jpg',
+    '/featured-avatars/foo/bar.jpg',
+    '/featured-avatars//donaldtrump.jpg',
+    '/featured-avatars/./donaldtrump.jpg',
+    '/featured-avatars/donaldtrump.jpg/../x.jpg',
+    'featured-avatars/donaldtrump.jpg',
+    '/featured-avatars/donaldtrump.jpg?x=1',
+    '/featured-avatars/donaldtrump.jpg#x',
+    '/FEATURED-AVATARS/donaldtrump.jpg',
+    '/featured-avatars/donald trump.jpg',
+    '/public/featured-avatars/donaldtrump.jpg',
+    '//featured-avatars/donaldtrump.jpg',
+    '/featured-avatars/donaldtrump.JPG',
+    'https://evil.example/featured-avatars/donaldtrump.jpg',
+    'https://whitehouse.gov/portrait.jpg',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/x.jpg',
+    'https://pbs.twimg.com/profile_images/1/a.jpg',
+    'https://i.ytimg.com/vi/abc/hq.jpg',
+    'https://hugh.cdn.rumble.cloud/featured-avatars/x.jpg',
+    'http://hugh.cdn.rumble.cloud/video/z8/x.jpg',
+    '/featured-avatars/../etc/passwd',
+    '/featured-avatars/..\\donaldtrump.jpg',
+  ];
+  for (const u of rejected) {
+    assert.ok(!F.AVATAR_RE.test(u), 'reject ' + u);
+    assert.strictEqual(Card.safeAvatar(u), null, 'safeAvatar reject ' + u);
+    assert.throws(() => F.loadRoster({ creators: [{ ...okRoster, avatar: u }] }), /featured roster/, 'loadRoster reject ' + u);
+  }
+});
+
 test('featured-card.js: initials fallback', () => {
   assert.strictEqual(Card.initials('Elon Musk'), 'EM');
   assert.strictEqual(Card.initials('Zherka'), 'Z');
@@ -416,16 +477,25 @@ test('featured-card.js render: 14 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(badgeOf('stevencrowder').find('featured-live-text').textContent, 'LIVE on Rumble');
   assert.strictEqual(badgeOf('elonmusk').hidden, true);
   assert.strictEqual(badgeOf('elonmusk').find('featured-live-text').textContent, '');
-  // image rule: Rumble CDN avatars are <img>; everyone else is an initials circle, never an X/YouTube image
+  // image rule: allowed avatars (Rumble CDN or /featured-avatars/) are <img>; everyone else is initials; never X/YouTube
   const av = (id) => row(id).children[0];
   assert.strictEqual(av('elonmusk').tag, 'span');
   assert.strictEqual(av('elonmusk').textContent, 'EM');
   assert.strictEqual(av('zherka').textContent, 'Z');
+  assert.strictEqual(av('joelwebbon').textContent, 'JW');
   assert.strictEqual(av('stevencrowder').tag, 'img');
   assert.ok(F.AVATAR_RE.test(av('stevencrowder').getAttribute('src')));
   assert.strictEqual(av('stevencrowder').getAttribute('referrerpolicy'), 'no-referrer');
+  assert.strictEqual(av('andrewbranca').tag, 'img');
+  assert.strictEqual(av('andrewbranca').getAttribute('src'), byId('andrewbranca').avatar);
+  assert.strictEqual(av('samhyde').tag, 'img');
+  assert.strictEqual(av('samhyde').getAttribute('src'), byId('samhyde').avatar);
+  assert.strictEqual(av('donaldtrump').tag, 'img');
+  assert.strictEqual(av('donaldtrump').getAttribute('src'), '/featured-avatars/donaldtrump.jpg');
+  assert.strictEqual(av('donaldtrump').getAttribute('referrerpolicy'), 'no-referrer');
   const imgs = list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'img');
   assert.strictEqual(imgs.length, F.CREATORS.filter((c) => c.avatar).length);
+  assert.strictEqual(imgs.length, 11);
 });
 
 test('featured-card.js render: a refresh updates badges and reorders only when needed; scroll and rows are kept', () => {

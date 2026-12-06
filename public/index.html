@@ -465,7 +465,7 @@
       box-sizing: border-box;
     }
 
-    /* CHG-171/184: Featured — official places next to Broadcast / Tailgate. Avatars hotlinked from Rumble; initials otherwise. */
+    /* CHG-171/184/185: Featured — official places next to Broadcast / Tailgate. Avatars: Rumble CDN or /featured-avatars/; initials otherwise. */
     #featuredCard { display: block; padding: 12px; position: static; }
     #featuredCard .live-head { margin-bottom: 8px; }
     /* CHG-184: 14 rows would be tall, so the list scrolls inside the card: five rows plus a peek of the sixth (5.5 x 52px). */
@@ -1196,7 +1196,7 @@
 
   <!-- CHG-171/184: Featured. These four rows are only the first paint; public/featured-card.js replaces them with the full
        roster from GET /api/featured (lib/featuredRoster.json): live creators first, the list scrolls, badge "LIVE on Rumble".
-       Avatars hotlinked from Rumble's CDN (initials when a creator has none); credit below. Links out; does not change the shared Tailgate. -->
+       Avatars from Rumble's CDN or /featured-avatars/ (initials when a creator has none); credit below. Links out; does not change the shared Tailgate. -->
   <aside id="featuredCard" class="glass">
     <div class="live-head">
       <h3>Featured</h3>
