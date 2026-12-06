@@ -1,0 +1,165 @@
+{
+  "creators": [
+    {
+      "id": "nickjfuentes",
+      "name": "Nicholas J. Fuentes",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/R/B/H/c/RBHca.baa.1-nickjfuentes-rpb4lx.png",
+      "liveCheck": "https://rumble.com/c/nickjfuentes",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/nickjfuentes" }
+      ]
+    },
+    {
+      "id": "DrDisrespect",
+      "name": "Dr Disrespect",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/R/Q/J/A/RQJAa.baa-DrDisrespect-sn5uzu.jpeg",
+      "liveCheck": "https://rumble.com/c/DrDisrespect",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/DrDisrespect" }
+      ]
+    },
+    {
+      "id": "russellbrand",
+      "name": "Russell Brand",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/1/B/t/e/1Btea.baa.1-russellbrand-sy4bex.jpeg",
+      "liveCheck": "https://rumble.com/c/russellbrand",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/russellbrand" }
+      ]
+    },
+    {
+      "id": "Asmongold",
+      "name": "Asmongold",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/I/i/a/E/IiaEa.baa-Asmongold-tbnxti.jpeg",
+      "liveCheck": "https://rumble.com/c/Asmongold",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/Asmongold" }
+      ]
+    },
+    {
+      "id": "joelwebbon",
+      "name": "Joel Webbon",
+      "avatar": null,
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@NXRStudios" },
+        { "platform": "rumble", "url": "https://rumble.com/user/NXRStudios" },
+        { "platform": "x", "url": "https://x.com/JoelWebbon" },
+        { "platform": "site", "url": "https://joelwebbon.com/" },
+        { "platform": "site", "url": "https://newchristianright.com/" }
+      ]
+    },
+    {
+      "id": "myrongaines",
+      "name": "Myron Gaines",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/w/3/a/i/w3aia.baa.1-freshandfit-ro9iej.jpeg",
+      "liveCheck": "https://rumble.com/c/freshandfit",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/freshandfit" },
+        { "platform": "rumble", "url": "https://rumble.com/c/MyronGainesX" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@FreshFitMiami" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@MyronGainesX" },
+        { "platform": "kick", "url": "https://kick.com/freshandfit" },
+        { "platform": "kick", "url": "https://kick.com/myrongainesx" },
+        { "platform": "x", "url": "https://x.com/MyronGainesX" }
+      ]
+    },
+    {
+      "id": "alexjones",
+      "name": "Alex Jones",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/M/Q/g/E/MQgEa.baa-TheAlexJonesShowLive-tequ21.jpeg",
+      "liveCheck": "https://rumble.com/c/TheAlexJonesShowLive",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/TheAlexJonesShowLive" },
+        { "platform": "site", "url": "https://www.alexjoneslive.com/show/" },
+        { "platform": "twitch", "url": "https://www.twitch.tv/alexjonesnetwork" },
+        { "platform": "kick", "url": "https://kick.com/alexjonesnetwork" },
+        { "platform": "x", "url": "https://x.com/RealAlexJones" },
+        { "platform": "truthsocial", "url": "https://truthsocial.com/@AJNLIVE" }
+      ]
+    },
+    {
+      "id": "andrewbranca",
+      "name": "Andrew Branca",
+      "avatar": null,
+      "liveCheck": "https://rumble.com/c/TheBrancaShow",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/TheBrancaShow" },
+        { "platform": "site", "url": "https://lawofselfdefense.com/" },
+        { "platform": "youtube", "url": "https://www.youtube.com/lawofselfdefense" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@Lawofselfdefense" },
+        { "platform": "x", "url": "https://x.com/LawSelfDefense" }
+      ]
+    },
+    {
+      "id": "samhyde",
+      "name": "Sam Hyde",
+      "avatar": null,
+      "liveCheck": "https://rumble.com/c/TheSamHydeShow",
+      "places": [
+        { "platform": "site", "url": "https://www.mde.tv/" },
+        { "platform": "rumble", "url": "https://rumble.com/c/TheSamHydeShow" },
+        { "platform": "x", "url": "https://x.com/wigger" }
+      ]
+    },
+    {
+      "id": "donaldtrump",
+      "name": "Donald Trump",
+      "avatar": null,
+      "liveCheck": "https://rumble.com/c/DonaldTrump",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/DonaldTrump" },
+        { "platform": "youtube", "url": "https://www.youtube.com/Donaldtrump" },
+        { "platform": "x", "url": "https://x.com/realDonaldTrump" },
+        { "platform": "truthsocial", "url": "https://truthsocial.com/@realDonaldTrump" }
+      ]
+    },
+    {
+      "id": "elonmusk",
+      "name": "Elon Musk",
+      "avatar": null,
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/elonmusk" }
+      ]
+    },
+    {
+      "id": "timpool",
+      "name": "Tim Pool",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/J/Y/p/d/JYpda.baa.2-TimcastIRL-srjiah.jpeg",
+      "liveCheck": "https://rumble.com/c/TimcastIRL",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/TimcastIRL" },
+        { "platform": "rumble", "url": "https://rumble.com/c/Timcast" },
+        { "platform": "site", "url": "https://timcast.com/" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@TimcastIRL" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@Timcast" },
+        { "platform": "x", "url": "https://x.com/Timcast" }
+      ]
+    },
+    {
+      "id": "zherka",
+      "name": "Zherka",
+      "avatar": null,
+      "liveCheck": null,
+      "places": [
+        { "platform": "site", "url": "https://thezherkaofficial.com/" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@jonzherka" },
+        { "platform": "x", "url": "https://x.com/ZherkaOfficial" }
+      ]
+    },
+    {
+      "id": "stevencrowder",
+      "name": "Steven Crowder",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/X/g/G/c/XgGca.baa.1-StevenCrowder-rkruhd.jpeg",
+      "liveCheck": "https://rumble.com/c/StevenCrowder",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/StevenCrowder" },
+        { "platform": "site", "url": "https://www.louderwithcrowder.com/" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@StevenCrowder" },
+        { "platform": "x", "url": "https://x.com/scrowder" },
+        { "platform": "truthsocial", "url": "https://truthsocial.com/@stevencrowder" }
+      ]
+    }
+  ]
+}

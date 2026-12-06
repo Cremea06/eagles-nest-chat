@@ -138,6 +138,25 @@ test('gate: owner 200, everyone else the plain 404 (same as an unknown path), no
   } finally { s.close(); }
 });
 
+test('overview (CHG-184): a creator the Featured card only links to (checked:false) is reported linkOnly, never as offline', async () => {
+  const { app } = mini({ sources: { featured: () => ({ polling: true, cacheSeconds: 120, checkedAt: null, creators: [
+    { id: 'a', name: 'A', live: false, checked: true, href: 'https://x.com/a', places: [{ platform: 'x', url: 'https://x.com/a' }] },
+    { id: 'b', name: 'B', live: false, checked: false, href: 'https://x.com/b' },
+  ] }) } });
+  const s = await listen(app);
+  try {
+    const r = await get(s, '/api/admin/overview', 'who=owner');
+    const o = JSON.parse(r.body);
+    assert.deepStrictEqual(o.featured.creators, [
+      { id: 'a', name: 'A', live: false, linkOnly: false },
+      { id: 'b', name: 'B', live: false, linkOnly: true },
+    ]);
+    assert.ok(!/https:\/\/x\.com|places|href/.test(r.body), 'no URLs in the admin overview');
+    const js = await get(s, '/admin/admin.js', 'who=owner');
+    assert.match(js.body, /c\.linkOnly \? 'link only' : 'offline'/);
+  } finally { s.close(); }
+});
+
 test('overview: owner sees counts and public names only; sources with ids/emails are not echoed', async () => {
   const { app } = mini();
   const s = await listen(app);
@@ -150,7 +169,7 @@ test('overview: owner sees counts and public names only; sources with ids/emails
     assert.deepStrictEqual(o.room.names.map((n) => n.name), ['WV Andy', 'Guest-User 4821']);
     assert.deepStrictEqual(o.room.chatPause, { paused: true, by: 'WV Andy' });
     assert.strictEqual(o.tailgate.tokenConfigured, true);
-    assert.deepStrictEqual(o.featured.creators, [{ id: 'a', name: 'A', live: true }]);
+    assert.deepStrictEqual(o.featured.creators, [{ id: 'a', name: 'A', live: true, linkOnly: false }]);
     assert.ok(o.server.uptimeSec >= 0 && o.server.node === process.version);
     assert.ok(!/sock1|sock2|test\.invalid|https:\/\/x|watchUrl|avatar/.test(r.body));
     assert.match(r.headers['cache-control'], /no-store/);

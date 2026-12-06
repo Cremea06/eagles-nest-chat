@@ -83,7 +83,7 @@
       var row = el('li', c.live ? 'on' : '');
       row.appendChild(el('span', 'dot'));
       row.appendChild(el('span', 'cname', c.name));
-      row.appendChild(el('span', 'tag' + (c.live ? ' live' : ''), c.live ? 'LIVE' : 'offline'));
+      row.appendChild(el('span', 'tag' + (c.live ? ' live' : ''), c.live ? 'LIVE' : (c.linkOnly ? 'link only' : 'offline')));
       fl.appendChild(row);
     }
     set('f-note', !f.polling ? 'Live checks are off (FEATURED_POLL=0).' :
