@@ -82,7 +82,7 @@ room is light.
 
 Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180, popup-block wording CHG-181). Enter uses the same mint as `/nest`. If the tab opens, the card says Nest World opened in a new tab (it does not show the pass URL). If the browser really blocks the popup, the card shows a short clickable "Open Nest World" label, not the raw token URL. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set. Once inside, you can walk around the courtyard on your own screen (CHG-183): Left/Right or A/D turn in place, and Up/Down or W/S walk forward or back. On a phone, the on-screen arrows work the same way. Other members do not see you move yet.
 
-## Featured (CHG-171, title CHG-174, roster CHG-184, avatars CHG-185)
+## Featured (CHG-171, title CHG-174, roster CHG-184, avatars CHG-185 and CHG-186)
 
 The Milliway side column has a **Featured** card under Broadcast / Tailgate with 14 creators, in this order:
 Nicholas J. Fuentes, Dr Disrespect, Russell Brand, Asmongold, Joel Webbon, Myron Gaines, Alex Jones, Andrew
@@ -107,12 +107,13 @@ Rumble channel. The extra places are kept in the file for those later checkers; 
 Images and channels are credited on the card: "Images and channels courtesy of Rumble", with a link to
 https://rumble.com/, plus a note that the other rows open each creator's own official pages. Most avatars are
 **hotlinked** from Rumble's official CDN (`hugh.cdn.rumble.cloud`), which allows cross-origin use
-(`Access-Control-Allow-Origin: *`). Donald Trump's circle is a same-origin file,
-`public/featured-avatars/donaldtrump.jpg`: a 150×150 crop of the official 2 June 2025 White House portrait
-(Daniel Torok; U.S. government work, public domain). The avatar allow-list accepts only those two sources
-(the local path is `/featured-avatars/<id>.png|jpg|jpeg|webp` with no slashes or `..`). A creator without a
-verified avatar (Joel Webbon, Elon Musk, Zherka) shows their initials in the circle. Nothing is hotlinked
-from X or YouTube.
+(`Access-Control-Allow-Origin: *`). Four circles are same-origin files under `public/featured-avatars/`:
+Donald Trump (`donaldtrump.jpg`, a 150×150 crop of the official 2 June 2025 White House portrait by Daniel Torok,
+U.S. government work, public domain), Joel Webbon (`joelwebbon.jpg`, official site press portrait), Elon Musk
+(`elonmusk.jpg`, U.S. Air Force photo by Trevor Cokley, 7 April 2022, public domain), and Zherka (`zherka.png`,
+official-site cutout). The avatar allow-list accepts only those two sources (the local path is
+`/featured-avatars/<id>.png|jpg|jpeg|webp` with no slashes or `..`). A creator without a verified avatar shows
+their initials in the circle. Nothing is hotlinked from X or YouTube.
 
 `GET /api/featured` (same origin, 30 requests a minute per visitor) returns the list plus cached live
 flags. Each creator has `id`, `name`, `avatar`, `href` (the primary place), `platform`, `places`, `checked`

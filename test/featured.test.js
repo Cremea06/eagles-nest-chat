@@ -94,12 +94,15 @@ test('CREATORS: every place and avatar is valid; the host allow-list is exactly 
     assert.ok(!JSON.stringify(c).match(/ytimg|ggpht|googleusercontent|twimg/), c.id + ': no X/YouTube image hotlinks');
   }
   assert.deepStrictEqual([...used].sort(), [...F.ALLOWED_HOSTS].sort());
-  // the original four keep their Rumble avatars; Branca and Hyde are official Rumble CDN; Trump is a local official portrait
+  // the original four keep their Rumble avatars; Branca and Hyde are official Rumble CDN;
+  // Trump, Webbon, Musk and Zherka are same-origin /featured-avatars/ files
   for (const id of ORDER.slice(0, 4)) assert.ok(byId(id).avatar, id);
   assert.ok(byId('andrewbranca').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
   assert.ok(byId('samhyde').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
   assert.strictEqual(byId('donaldtrump').avatar, '/featured-avatars/donaldtrump.jpg');
-  for (const id of ['joelwebbon', 'elonmusk', 'zherka']) assert.strictEqual(byId(id).avatar, null, id);
+  assert.strictEqual(byId('joelwebbon').avatar, '/featured-avatars/joelwebbon.jpg');
+  assert.strictEqual(byId('elonmusk').avatar, '/featured-avatars/elonmusk.jpg');
+  assert.strictEqual(byId('zherka').avatar, '/featured-avatars/zherka.png');
   // the file is frozen at load so nothing mutates the roster at runtime
   assert.ok(Object.isFrozen(F.CREATORS) && Object.isFrozen(F.CREATORS[0]) && Object.isFrozen(F.CREATORS[0].places));
 });
@@ -375,6 +378,9 @@ test('AVATAR_RE: official Rumble CDN and same-origin /featured-avatars/ only; tr
     byId('andrewbranca').avatar,
     byId('samhyde').avatar,
     '/featured-avatars/donaldtrump.jpg',
+    '/featured-avatars/joelwebbon.jpg',
+    '/featured-avatars/elonmusk.jpg',
+    '/featured-avatars/zherka.png',
     '/featured-avatars/a.png',
     '/featured-avatars/a-b_1.webp',
     '/featured-avatars/x.jpeg',
@@ -384,7 +390,10 @@ test('AVATAR_RE: official Rumble CDN and same-origin /featured-avatars/ only; tr
     assert.strictEqual(Card.safeAvatar(u), u, 'safeAvatar accept ' + u);
   }
   assert.strictEqual(F.loadRoster({ creators: [{ ...okRoster, avatar: '/featured-avatars/donaldtrump.jpg' }] })[0].avatar, '/featured-avatars/donaldtrump.jpg');
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'featured-avatars', 'donaldtrump.jpg')));
+  const avatarsDir = path.join(__dirname, '..', 'public', 'featured-avatars');
+  for (const name of ['donaldtrump.jpg', 'joelwebbon.jpg', 'elonmusk.jpg', 'zherka.png']) {
+    assert.ok(fs.existsSync(path.join(avatarsDir, name)), name);
+  }
 
   const rejected = [
     '/featured-avatars/../donaldtrump.jpg',
@@ -477,12 +486,8 @@ test('featured-card.js render: 14 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(badgeOf('stevencrowder').find('featured-live-text').textContent, 'LIVE on Rumble');
   assert.strictEqual(badgeOf('elonmusk').hidden, true);
   assert.strictEqual(badgeOf('elonmusk').find('featured-live-text').textContent, '');
-  // image rule: allowed avatars (Rumble CDN or /featured-avatars/) are <img>; everyone else is initials; never X/YouTube
+  // image rule: allowed avatars (Rumble CDN or /featured-avatars/) are <img>; never X/YouTube; initials only if avatar is null
   const av = (id) => row(id).children[0];
-  assert.strictEqual(av('elonmusk').tag, 'span');
-  assert.strictEqual(av('elonmusk').textContent, 'EM');
-  assert.strictEqual(av('zherka').textContent, 'Z');
-  assert.strictEqual(av('joelwebbon').textContent, 'JW');
   assert.strictEqual(av('stevencrowder').tag, 'img');
   assert.ok(F.AVATAR_RE.test(av('stevencrowder').getAttribute('src')));
   assert.strictEqual(av('stevencrowder').getAttribute('referrerpolicy'), 'no-referrer');
@@ -493,9 +498,17 @@ test('featured-card.js render: 14 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(av('donaldtrump').tag, 'img');
   assert.strictEqual(av('donaldtrump').getAttribute('src'), '/featured-avatars/donaldtrump.jpg');
   assert.strictEqual(av('donaldtrump').getAttribute('referrerpolicy'), 'no-referrer');
+  assert.strictEqual(av('joelwebbon').tag, 'img');
+  assert.strictEqual(av('joelwebbon').getAttribute('src'), '/featured-avatars/joelwebbon.jpg');
+  assert.strictEqual(av('joelwebbon').getAttribute('referrerpolicy'), 'no-referrer');
+  assert.strictEqual(av('elonmusk').tag, 'img');
+  assert.strictEqual(av('elonmusk').getAttribute('src'), '/featured-avatars/elonmusk.jpg');
+  assert.strictEqual(av('zherka').tag, 'img');
+  assert.strictEqual(av('zherka').getAttribute('src'), '/featured-avatars/zherka.png');
   const imgs = list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'img');
   assert.strictEqual(imgs.length, F.CREATORS.filter((c) => c.avatar).length);
-  assert.strictEqual(imgs.length, 11);
+  assert.strictEqual(imgs.length, 14);
+  assert.strictEqual(list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'span' && e.classList.has('featured-initials')).length, 0);
 });
 
 test('featured-card.js render: a refresh updates badges and reorders only when needed; scroll and rows are kept', () => {

@@ -1,3 +1,19 @@
+# CHG-186: official avatars for Joel Webbon, Elon Musk and Zherka
+
+Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `74d9457` (CHG-185, current live Nest). Joel Webbon, Elon Musk and Zherka no longer show initials on the Featured card. Each uses a same-origin 150×150 file under `public/featured-avatars/`, already allowed by the CHG-185 `AVATAR_RE` (no regex change). Joel Webbon uses a crop of his official joelwebbon.com hero / press portrait (`/featured-avatars/joelwebbon.jpg`). Elon Musk uses a crop of the 7 April 2022 U.S. Air Force photograph by Trevor Cokley, public domain under 17 U.S.C. § 105 (`/featured-avatars/elonmusk.jpg`); his official X avatar is a launch-tower photo, not a face, and is not used. Zherka uses a tight crop of his official-site cutout, kept as a transparent PNG (`/featured-avatars/zherka.png`). Nothing is hotlinked from X or YouTube. The three rows stay links-only for live badges (still no Rumble channel to check). Roster order, live badges, links, scroll, cache, `FEATURED_POLL`, `/login` and `/auth` are unchanged. The card never POSTs `/api/tailgate`.
+
+| File | Change |
+|---|---|
+| `lib/featuredRoster.json` | Local `/featured-avatars/` paths for Joel Webbon, Elon Musk and Zherka. |
+| `public/featured-avatars/joelwebbon.jpg` (new) | 150×150 JPEG crop of the official joelwebbon.com hero portrait. |
+| `public/featured-avatars/elonmusk.jpg` (new) | 150×150 JPEG crop of the 2022 USAF public-domain photograph. |
+| `public/featured-avatars/zherka.png` (new) | 150×150 PNG crop of the official-site cutout (transparency kept). |
+| `lib/featured.js` | Comment only (names the new local files). `AVATAR_RE` unchanged. |
+| `test/featured.test.js` | The three rows now assert the local paths and render as `<img>`; all 14 avatars are images; the three new files exist on disk. Test count unchanged. |
+| `CHANGES.md`, `README.md` | This entry; Featured avatar paragraph updated. |
+
+Deploy: `git pull` in `~/chat-app`, then **`pm2 restart "Eagles Nest"`** (the roster file loads at server start), then hard-refresh. Not a static-only change. Rollback: `git revert <hash>`, then `pm2 restart "Eagles Nest"` and hard-refresh. Revert removes only the three new files and restores those three avatars to `null`; CHG-185's allow-list and `donaldtrump.jpg` stay.
+
 # CHG-185: official avatars for Branca, Hyde and Trump
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `e5a2c2e` (CHG-184, current live Nest). Andrew Branca, Sam Hyde and Donald Trump no longer show initials on the Featured card. Branca and Hyde use their official Rumble channel avatars (hotlinked from `hugh.cdn.rumble.cloud`, the same pattern as the other Featured photos). Trump uses a local 150×150 crop of the official 2 June 2025 White House portrait by Daniel Torok, hosted at `public/featured-avatars/donaldtrump.jpg` (U.S. government work, public domain under 17 U.S.C. § 105). The avatar allow-list (`AVATAR_RE` in `lib/featured.js` and `public/featured-card.js`) still accepts official Rumble CDN profile images and now also accepts a same-origin path of the exact form `/featured-avatars/<id>.png|jpg|jpeg|webp`, where `<id>` is `[A-Za-z0-9_-]+` only — no slashes, no dots, no `..`, no query, no hash, and no other hosts. Nothing is hotlinked from X or YouTube, Wikimedia, or whitehouse.gov. Joel Webbon, Elon Musk and Zherka still show initials. Roster order, live badges, links, scroll, cache, `FEATURED_POLL`, `/login` and `/auth` are unchanged. The card never POSTs `/api/tailgate`.

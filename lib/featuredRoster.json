@@ -39,7 +39,7 @@
     {
       "id": "joelwebbon",
       "name": "Joel Webbon",
-      "avatar": null,
+      "avatar": "/featured-avatars/joelwebbon.jpg",
       "liveCheck": null,
       "places": [
         { "platform": "youtube", "url": "https://www.youtube.com/@NXRStudios" },
@@ -117,7 +117,7 @@
     {
       "id": "elonmusk",
       "name": "Elon Musk",
-      "avatar": null,
+      "avatar": "/featured-avatars/elonmusk.jpg",
       "liveCheck": null,
       "places": [
         { "platform": "x", "url": "https://x.com/elonmusk" }
@@ -140,7 +140,7 @@
     {
       "id": "zherka",
       "name": "Zherka",
-      "avatar": null,
+      "avatar": "/featured-avatars/zherka.png",
       "liveCheck": null,
       "places": [
         { "platform": "site", "url": "https://thezherkaofficial.com/" },
