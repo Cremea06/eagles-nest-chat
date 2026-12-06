@@ -1,4 +1,4 @@
-// CHG-171/184: Featured card (roster data file, cache, poll-off, HTTP, parser reuse, client renderer). No network beyond 127.0.0.1.
+// CHG-171/184/187: Featured card (roster data file, cache, poll-off, HTTP, parser reuse, client renderer). No network beyond 127.0.0.1.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -20,18 +20,27 @@ const url = (s) => 'http://127.0.0.1:' + s.address().port + '/api/featured';
 const ORDER = [
   'nickjfuentes', 'DrDisrespect', 'russellbrand', 'Asmongold', 'joelwebbon', 'myrongaines', 'alexjones', 'andrewbranca',
   'samhyde', 'donaldtrump', 'elonmusk', 'timpool', 'zherka', 'stevencrowder',
+  'jaydyer', 'beardsonbeardly', 'harrisonsmith', 'clavicular', 'jesselofson', 'mikebenz', 'chudthebuilder',
+  'jamesfishback', 'kagandunlap', 'gypsycrusader', 'johnmcentee', 'kanyewest', 'ryadfudl', 'robertgreene', 'justinwaller',
 ];
-const LINK_ONLY = ['joelwebbon', 'elonmusk', 'zherka'];
+const LINK_ONLY = [
+  'joelwebbon', 'elonmusk', 'zherka',
+  'beardsonbeardly', 'clavicular', 'jesselofson', 'mikebenz', 'chudthebuilder', 'jamesfishback', 'kagandunlap',
+  'gypsycrusader', 'johnmcentee', 'kanyewest', 'ryadfudl', 'robertgreene', 'justinwaller',
+];
 const byId = (id) => F.CREATORS.find((c) => c.id === id);
 const ROSTER_RAW = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lib', 'featuredRoster.json'), 'utf8'));
 const hostOf = (u) => new URL(u).hostname;
 
-test('CREATORS: the current four first, then Andy\'s ten in the order he named them (CHG-184)', () => {
-  assert.strictEqual(F.CREATORS.length, 14);
+test('CREATORS: the current four first, then Andy\'s ten (CHG-184), then Andy\'s fifteen (CHG-187) in the order he named them', () => {
+  assert.strictEqual(F.CREATORS.length, 29);
   assert.deepStrictEqual(F.CREATORS.map((c) => c.id), ORDER);
   assert.deepStrictEqual(F.CREATORS.map((c) => c.name), [
     'Nicholas J. Fuentes', 'Dr Disrespect', 'Russell Brand', 'Asmongold', 'Joel Webbon', 'Myron Gaines', 'Alex Jones',
     'Andrew Branca', 'Sam Hyde', 'Donald Trump', 'Elon Musk', 'Tim Pool', 'Zherka', 'Steven Crowder',
+    'Jay Dyer', 'Beardson Beardly', 'Harrison Smith', 'Clavicular', 'Jess Elofson', 'Mike Benz', 'Chud the Builder',
+    'James Fishback', 'Kagan Dunlap', 'Gypsy Crusader', 'John McEntee', 'Kanye West', 'Ryad Fudl', 'Robert Greene',
+    'Justin Waller',
   ]);
   assert.strictEqual(F.CREATORS[0].channel, 'https://rumble.com/c/nickjfuentes');
   assert.strictEqual(F.CREATORS[1].channel, 'https://rumble.com/c/DrDisrespect');
@@ -58,6 +67,21 @@ test('CREATORS: primary place and live-check channel per creator match the appro
     timpool: 'https://rumble.com/c/TimcastIRL',
     zherka: 'https://thezherkaofficial.com/',
     stevencrowder: 'https://rumble.com/c/StevenCrowder',
+    jaydyer: 'https://rumble.com/c/JayDyer',
+    beardsonbeardly: 'https://kick.com/beardsonbeardly',
+    harrisonsmith: 'https://rumble.com/c/TheWarRoomLive',
+    clavicular: 'https://kick.com/clavicular',
+    jesselofson: 'https://x.com/ElofsonJess',
+    mikebenz: 'https://rumble.com/user/MikeBenzCyber',
+    chudthebuilder: 'https://x.com/ChudTheBuilder',
+    jamesfishback: 'https://x.com/JamesFishback',
+    kagandunlap: 'https://www.youtube.com/@kagan.dunlap',
+    gypsycrusader: 'https://rumble.com/user/gypsycrusaderoffical',
+    johnmcentee: 'https://kick.com/johnmcentee',
+    kanyewest: 'https://x.com/kanyewest',
+    ryadfudl: 'https://www.youtube.com/@Ryadsreport',
+    robertgreene: 'https://www.youtube.com/@RobertGreeneOfficial',
+    justinwaller: 'https://rumble.com/user/jwaller7',
   });
   const checked = F.CREATORS.filter((c) => c.channel).map((c) => c.id);
   assert.deepStrictEqual(checked, ORDER.filter((id) => !LINK_ONLY.includes(id)));
@@ -65,10 +89,17 @@ test('CREATORS: primary place and live-check channel per creator match the appro
   assert.strictEqual(byId('samhyde').channel, 'https://rumble.com/c/TheSamHydeShow'); // badge via Rumble, primary link is MDE.tv
   assert.strictEqual(byId('myrongaines').channel, 'https://rumble.com/c/freshandfit');
   assert.ok(byId('samhyde').places.some((p) => p.url === 'https://x.com/wigger'), 'x.com/wigger confirmed from the MDE.tv site metadata');
+  assert.strictEqual(byId('jaydyer').channel, 'https://rumble.com/c/JayDyer');
+  assert.strictEqual(byId('harrisonsmith').channel, 'https://rumble.com/c/TheWarRoomLive');
+  assert.ok(byId('harrisonsmith').places.some((p) => p.url === 'https://rumble.com/c/WarRoomRumble'), 'archive channel is a place, not a second liveCheck');
+  assert.ok(!byId('kanyewest').channel, 'kanyeYEwest is a place only; no live badge (unconfirmed as his live show)');
+  assert.ok(byId('kanyewest').places.some((p) => p.url === 'https://rumble.com/c/kanyeYEwest'));
   // known-wrong lookalikes must never be in the roster
   const all = JSON.stringify(ROSTER_RAW);
   for (const bad of ['rumble.com/c/TheAlexJonesShow"', 'c/NXRStudios', 'c/JoelWebbon', 'kick.com/zherka', 'c/JonZherk', 'c/ArmedAttorneys',
-    'x.com/TimPool', 'youtube.com/@elonmusk', 'c/ElonMusk', 'c/elonmusk', 'c/TheZherkaOfficial', 'twitch.tv/jonzherka']) {
+    'x.com/TimPool', 'youtube.com/@elonmusk', 'c/ElonMusk', 'c/elonmusk', 'c/TheZherkaOfficial', 'twitch.tv/jonzherka',
+    'c/MikeBenz', 'kick.com/chudthebuilder', 'x.com/j_fishback', 'x.com/clavicular0', 'c/JWallerMindset', 'c/JustinWaller',
+    'kick.com/kanyewgst', 'youtube.com/@JWallerStudios', 'c/KaganDunlap', 'pump.fun']) {
     assert.ok(!all.includes(bad), 'roster must not contain ' + bad);
   }
 });
@@ -95,7 +126,7 @@ test('CREATORS: every place and avatar is valid; the host allow-list is exactly 
   }
   assert.deepStrictEqual([...used].sort(), [...F.ALLOWED_HOSTS].sort());
   // the original four keep their Rumble avatars; Branca and Hyde are official Rumble CDN;
-  // Trump, Webbon, Musk and Zherka are same-origin /featured-avatars/ files
+  // Trump, Webbon, Musk, Zherka and the six CHG-187 local files are same-origin /featured-avatars/ files
   for (const id of ORDER.slice(0, 4)) assert.ok(byId(id).avatar, id);
   assert.ok(byId('andrewbranca').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
   assert.ok(byId('samhyde').avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
@@ -103,6 +134,15 @@ test('CREATORS: every place and avatar is valid; the host allow-list is exactly 
   assert.strictEqual(byId('joelwebbon').avatar, '/featured-avatars/joelwebbon.jpg');
   assert.strictEqual(byId('elonmusk').avatar, '/featured-avatars/elonmusk.jpg');
   assert.strictEqual(byId('zherka').avatar, '/featured-avatars/zherka.png');
+  assert.strictEqual(byId('jesselofson').avatar, '/featured-avatars/jesselofson.jpg');
+  assert.strictEqual(byId('jamesfishback').avatar, '/featured-avatars/jamesfishback.jpg');
+  assert.strictEqual(byId('johnmcentee').avatar, '/featured-avatars/johnmcentee.jpg');
+  assert.strictEqual(byId('kanyewest').avatar, '/featured-avatars/kanyewest.jpg');
+  assert.strictEqual(byId('ryadfudl').avatar, '/featured-avatars/ryadfudl.jpg');
+  assert.strictEqual(byId('robertgreene').avatar, '/featured-avatars/robertgreene.jpg');
+  for (const id of ['jaydyer', 'beardsonbeardly', 'harrisonsmith', 'clavicular', 'mikebenz', 'chudthebuilder', 'kagandunlap', 'gypsycrusader', 'justinwaller']) {
+    assert.ok(byId(id).avatar.startsWith('https://hugh.cdn.rumble.cloud/'), id);
+  }
   // the file is frozen at load so nothing mutates the roster at runtime
   assert.ok(Object.isFrozen(F.CREATORS) && Object.isFrozen(F.CREATORS[0]) && Object.isFrozen(F.CREATORS[0].places));
 });
@@ -144,7 +184,7 @@ test('snapshot with polling off is live:false, checkedAt null, no fetches', asyn
   assert.strictEqual(s.polling, false);
   assert.strictEqual(s.checkedAt, null);
   assert.strictEqual(s.cacheSeconds, 120);
-  assert.strictEqual(s.creators.length, 14);
+  assert.strictEqual(s.creators.length, 29);
   for (const c of s.creators) {
     assert.strictEqual(c.live, false);
     assert.ok(!('watchUrl' in c));
@@ -178,7 +218,7 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" only; checkable chann
   const api = F.createFeatured({ poll: true, fetch: fake, now: () => t, cacheMs: 120000, timeoutMs: 1000 });
   const s = await api.refresh();
   const checkable = F.CREATORS.filter((c) => c.channel).map((c) => c.channel);
-  assert.strictEqual(checkable.length, 11);
+  assert.strictEqual(checkable.length, 13);
   assert.deepStrictEqual(order, checkable);
   assert.ok(!order.some((u) => u.includes('oembed')), 'featured must not call oEmbed');
   assert.ok(!order.some((u) => /youtube|x\.com|kick|twitch|truthsocial|mde\.tv|\/user\//.test(u)), 'only Rumble /c/ pages are fetched');
@@ -205,7 +245,7 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" only; checkable chann
   const p = api.maybeRefresh();
   assert.ok(p);
   await p;
-  assert.strictEqual(order.length, before + 11);
+  assert.strictEqual(order.length, before + 13);
 });
 
 test('failed check keeps last known live flag; format change does not flip to false', async () => {
@@ -269,7 +309,7 @@ test('HTTP: GET shape, HEAD ok, POST 405, rate limit 30/min, poll-off does not t
     assert.deepStrictEqual(Object.keys(body).sort(), ['cacheSeconds', 'checkedAt', 'creators', 'credit', 'polling']);
     assert.strictEqual(body.polling, false);
     assert.strictEqual(body.credit.href, 'https://rumble.com/');
-    assert.strictEqual(body.creators.length, 14);
+    assert.strictEqual(body.creators.length, 29);
     assert.ok(!/token|secret|TAILGATE/i.test(gt));
     assert.ok(!/ytimg|twimg|googleusercontent/.test(gt));
     const h = await fetch(url(s), { method: 'HEAD' });
@@ -311,7 +351,7 @@ test('index.html: Featured card first paint (the four), credit, scroll CSS, rend
   assert.match(html, /rel="noopener noreferrer"/);
   assert.match(html, /<script src="\/featured-card\.js"><\/script>/);
   assert.match(html, /AFF_featuredCard\.create\(/);
-  // 14 rows scroll inside the card: about five rows and a peek of the sixth
+  // 29 rows scroll inside the card: about five rows and a peek of the sixth
   const css = html.slice(html.indexOf('#featuredList {'), html.indexOf('#featuredList {') + 400);
   assert.match(css, /max-height:\s*286px/);
   assert.match(css, /overflow-y:\s*auto/);
@@ -381,6 +421,12 @@ test('AVATAR_RE: official Rumble CDN and same-origin /featured-avatars/ only; tr
     '/featured-avatars/joelwebbon.jpg',
     '/featured-avatars/elonmusk.jpg',
     '/featured-avatars/zherka.png',
+    '/featured-avatars/jesselofson.jpg',
+    '/featured-avatars/jamesfishback.jpg',
+    '/featured-avatars/johnmcentee.jpg',
+    '/featured-avatars/kanyewest.jpg',
+    '/featured-avatars/ryadfudl.jpg',
+    '/featured-avatars/robertgreene.jpg',
     '/featured-avatars/a.png',
     '/featured-avatars/a-b_1.webp',
     '/featured-avatars/x.jpeg',
@@ -391,7 +437,7 @@ test('AVATAR_RE: official Rumble CDN and same-origin /featured-avatars/ only; tr
   }
   assert.strictEqual(F.loadRoster({ creators: [{ ...okRoster, avatar: '/featured-avatars/donaldtrump.jpg' }] })[0].avatar, '/featured-avatars/donaldtrump.jpg');
   const avatarsDir = path.join(__dirname, '..', 'public', 'featured-avatars');
-  for (const name of ['donaldtrump.jpg', 'joelwebbon.jpg', 'elonmusk.jpg', 'zherka.png']) {
+  for (const name of ['donaldtrump.jpg', 'joelwebbon.jpg', 'elonmusk.jpg', 'zherka.png', 'jesselofson.jpg', 'jamesfishback.jpg', 'johnmcentee.jpg', 'kanyewest.jpg', 'ryadfudl.jpg', 'robertgreene.jpg']) {
     assert.ok(fs.existsSync(path.join(avatarsDir, name)), name);
   }
 
@@ -441,7 +487,7 @@ test('featured-card.js: arrange puts live creators first, keeps roster order oth
   const rows = Card.arrange(snap.creators);
   assert.deepStrictEqual(rows.slice(0, 2).map((r) => r.c.id), ['DrDisrespect', 'stevencrowder']);
   assert.deepStrictEqual(rows.slice(2).map((r) => r.c.id), ORDER.filter((id) => !['DrDisrespect', 'stevencrowder'].includes(id)));
-  assert.strictEqual(rows.length, 14);
+  assert.strictEqual(rows.length, 29);
   assert.deepStrictEqual(Card.arrange(fullSnapshot([]).creators).map((r) => r.c.id), ORDER, 'nobody live: roster order');
   const mixed = Card.arrange([
     apiCreator('ok', 'Ok', { extra: { href: 'https://x.com/ok' } }),
@@ -462,13 +508,13 @@ test('featured-card.js: arrange puts live creators first, keeps roster order oth
   assert.strictEqual(w2[0].live, true);
 });
 
-test('featured-card.js render: 14 rows, live first, "LIVE on Rumble" only, initials without an image, safe hrefs', () => {
+test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initials without an image, safe hrefs', () => {
   const doc = fakeDoc();
   const list = doc.createElement('ul');
   const stale = doc.createElement('li'); list.appendChild(stale); // the static first-paint row
   const card = Card.create({ doc, list, fetchFn: async () => { throw new Error('unused'); } });
   assert.strictEqual(card.render(fullSnapshot(['stevencrowder', 'samhyde'], { stevencrowder: 'https://rumble.com/v4dd-ep.html', samhyde: 'https://rumble.com/v5ee-ep.html' })), true);
-  assert.strictEqual(list.children.length, 14);
+  assert.strictEqual(list.children.length, 29);
   assert.ok(!list.children.includes(stale), 'first-paint rows are replaced');
   const ids = list.children.map((li) => li.children[0].getAttribute('data-featured-id'));
   assert.deepStrictEqual(ids.slice(0, 2), ['samhyde', 'stevencrowder'], 'live first, roster order between them');
@@ -505,9 +551,19 @@ test('featured-card.js render: 14 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(av('elonmusk').getAttribute('src'), '/featured-avatars/elonmusk.jpg');
   assert.strictEqual(av('zherka').tag, 'img');
   assert.strictEqual(av('zherka').getAttribute('src'), '/featured-avatars/zherka.png');
+  assert.strictEqual(av('jesselofson').tag, 'img');
+  assert.strictEqual(av('jesselofson').getAttribute('src'), '/featured-avatars/jesselofson.jpg');
+  assert.strictEqual(av('jamesfishback').getAttribute('src'), '/featured-avatars/jamesfishback.jpg');
+  assert.strictEqual(av('johnmcentee').getAttribute('src'), '/featured-avatars/johnmcentee.jpg');
+  assert.strictEqual(av('kanyewest').getAttribute('src'), '/featured-avatars/kanyewest.jpg');
+  assert.strictEqual(av('ryadfudl').getAttribute('src'), '/featured-avatars/ryadfudl.jpg');
+  assert.strictEqual(av('robertgreene').getAttribute('src'), '/featured-avatars/robertgreene.jpg');
+  assert.strictEqual(row('jaydyer').getAttribute('href'), 'https://rumble.com/c/JayDyer');
+  assert.strictEqual(row('harrisonsmith').getAttribute('href'), 'https://rumble.com/c/TheWarRoomLive');
+  assert.strictEqual(row('robertgreene').getAttribute('href'), 'https://www.youtube.com/@RobertGreeneOfficial');
   const imgs = list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'img');
   assert.strictEqual(imgs.length, F.CREATORS.filter((c) => c.avatar).length);
-  assert.strictEqual(imgs.length, 14);
+  assert.strictEqual(imgs.length, 29);
   assert.strictEqual(list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'span' && e.classList.has('featured-initials')).length, 0);
 });
 
@@ -521,7 +577,7 @@ test('featured-card.js render: a refresh updates badges and reorders only when n
   card.render(fullSnapshot([]));
   assert.ok(list.children.every((li, i) => li === before[i]), 'same data: same nodes, same order');
   card.render(fullSnapshot(['timpool']));
-  assert.strictEqual(list.children.length, 14);
+  assert.strictEqual(list.children.length, 29);
   assert.strictEqual(list.children[0].children[0].getAttribute('data-featured-id'), 'timpool', 'went live: moves to the top');
   assert.ok(before.every((li) => list.children.includes(li)), 'rows are moved, not rebuilt');
   assert.strictEqual(list.scrollTop, 120, 'scroll position kept');
@@ -531,7 +587,7 @@ test('featured-card.js render: a refresh updates badges and reorders only when n
   // an empty or malformed payload keeps what is showing
   assert.strictEqual(card.render({ creators: [] }), false);
   assert.strictEqual(card.render(null), false);
-  assert.strictEqual(list.children.length, 14);
+  assert.strictEqual(list.children.length, 29);
 });
 
 test('featured-card.js load: GET /api/featured only, quiet on failure, keeps the last render', async () => {
@@ -547,11 +603,11 @@ test('featured-card.js load: GET /api/featured only, quiet on failure, keeps the
   };
   const card = Card.create({ doc, list, fetchFn });
   await card.load();
-  assert.strictEqual(list.children.length, 14);
+  assert.strictEqual(list.children.length, 29);
   assert.strictEqual(list.children[0].children[0].getAttribute('data-featured-id'), 'donaldtrump');
   mode = 'throw'; await card.load();
   mode = 'bad'; await card.load();
-  assert.strictEqual(list.children.length, 14);
+  assert.strictEqual(list.children.length, 29);
   assert.strictEqual(list.children[0].children[0].getAttribute('data-featured-id'), 'donaldtrump');
   for (const [u, o] of calls) { assert.strictEqual(u, '/api/featured'); assert.ok(!o || !o.method || o.method === 'GET'); }
 });

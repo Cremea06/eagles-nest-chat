@@ -150,8 +150,8 @@ test('owner: page, assets and both JSON endpoints answer 200 with no-store, noin
   assert.strictEqual(o.room.registered, 3);
   assert.strictEqual(o.tailgate.mode, 'normal');
   assert.strictEqual(o.featured.polling, false);
-  assert.strictEqual(o.featured.creators.length, 14);
-  assert.strictEqual(o.featured.creators.filter((c) => c.linkOnly).length, 3); // CHG-184: Joel Webbon, Elon Musk, Zherka are links, not live-checked
+  assert.strictEqual(o.featured.creators.length, 29);
+  assert.strictEqual(o.featured.creators.filter((c) => c.linkOnly).length, 16); // 3 from CHG-184 plus 13 of the CHG-187 fifteen (Jay Dyer and Harrison Smith are checked)
   assert.ok(o.featured.creators.every((c) => c.live === false));
   assert.strictEqual(o.audit.max, 200);
 });

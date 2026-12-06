@@ -112,7 +112,7 @@ app.all('/api/wx', require('./lib/wx').wxRoute());
 const tailgateState = tailgate.createTailgateState({ file: path.join(__dirname, 'tailgate.json') });
 app.all('/api/tailgate', tailgate.tailgateRoute(tailgateState));
 
-// CHG-171/184: GET /api/featured -> the Featured roster (lib/featuredRoster.json, 14 creators) + cached live flags (no secrets).
+// CHG-171/184/187: GET /api/featured -> the Featured roster (lib/featuredRoster.json, 29 creators) + cached live flags (no secrets).
 // Only creators with a Rumble liveCheck are polled; the rest are links.
 // FEATURED_POLL=0 disables outbound Rumble checks (the card still renders; live is always false).
 // Cache default 120 s (FEATURED_CACHE_MS, clamped 60–300 s). On-demand, stale-while-revalidate; 30/min per client.

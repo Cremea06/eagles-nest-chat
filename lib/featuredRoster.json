@@ -160,6 +160,164 @@
         { "platform": "x", "url": "https://x.com/scrowder" },
         { "platform": "truthsocial", "url": "https://truthsocial.com/@stevencrowder" }
       ]
+    },
+    {
+      "id": "jaydyer",
+      "name": "Jay Dyer",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/W/2/a/k/W2aka.baa.2-JayDyer-rs6yzo.png",
+      "liveCheck": "https://rumble.com/c/JayDyer",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/JayDyer" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@jaydyer" },
+        { "platform": "x", "url": "https://x.com/JayDyer" }
+      ]
+    },
+    {
+      "id": "beardsonbeardly",
+      "name": "Beardson Beardly",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/x/P/2/e/xP2ef.asF-1ep8pj-rot7th.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "kick", "url": "https://kick.com/beardsonbeardly" },
+        { "platform": "rumble", "url": "https://rumble.com/user/BeardsonBeardly" },
+        { "platform": "x", "url": "https://x.com/BeardsonBeardly" }
+      ]
+    },
+    {
+      "id": "harrisonsmith",
+      "name": "Harrison Smith",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/Q/b/f/j/Qbfja.baa-WRSHOW-t2stgz.jpeg",
+      "liveCheck": "https://rumble.com/c/TheWarRoomLive",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/TheWarRoomLive" },
+        { "platform": "rumble", "url": "https://rumble.com/c/WarRoomRumble" },
+        { "platform": "x", "url": "https://x.com/HarrisonHSmith" },
+        { "platform": "site", "url": "https://www.alexjoneslive.com/show/" }
+      ]
+    },
+    {
+      "id": "clavicular",
+      "name": "Clavicular",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/M/v/e/c/Mvecr.asF.1-4q4pra-tj9llz.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "kick", "url": "https://kick.com/clavicular" },
+        { "platform": "rumble", "url": "https://rumble.com/user/KingClavicular" },
+        { "platform": "twitch", "url": "https://www.twitch.tv/clavicular" },
+        { "platform": "x", "url": "https://x.com/clavicular" }
+      ]
+    },
+    {
+      "id": "jesselofson",
+      "name": "Jess Elofson",
+      "avatar": "/featured-avatars/jesselofson.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/ElofsonJess" },
+        { "platform": "youtube", "url": "https://www.youtube.com/channel/UCvDTWoPGJVBpwiGLtW89Wdg" }
+      ]
+    },
+    {
+      "id": "mikebenz",
+      "name": "Mike Benz",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/k/m/X/c/kmXci.asF-28cb2i-s6wqke.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/user/MikeBenzCyber" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@MikeBenzCyberOfficial" },
+        { "platform": "x", "url": "https://x.com/MikeBenzCyber" }
+      ]
+    },
+    {
+      "id": "chudthebuilder",
+      "name": "Chud the Builder",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/A/9/B/2/A9B2q.asF-4obd5m-t9hsex.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/ChudTheBuilder" },
+        { "platform": "rumble", "url": "https://rumble.com/user/ChudTheBuilder" }
+      ]
+    },
+    {
+      "id": "jamesfishback",
+      "name": "James Fishback",
+      "avatar": "/featured-avatars/jamesfishback.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/JamesFishback" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@FishbackForFlorida" }
+      ]
+    },
+    {
+      "id": "kagandunlap",
+      "name": "Kagan Dunlap",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/N/Q/_/x/NQ_xa.baa-KaganDunlap-sdrwur.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@kagan.dunlap" },
+        { "platform": "twitch", "url": "https://www.twitch.tv/kagan_dunlap" },
+        { "platform": "x", "url": "https://x.com/Kagan_M_Dunlap" }
+      ]
+    },
+    {
+      "id": "gypsycrusader",
+      "name": "Gypsy Crusader",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/I/b/k/_/Ibk_n.asF-3vpkrm-sjt6f5.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/user/gypsycrusaderoffical" },
+        { "platform": "kick", "url": "https://kick.com/gypsycrusader" }
+      ]
+    },
+    {
+      "id": "johnmcentee",
+      "name": "John McEntee",
+      "avatar": "/featured-avatars/johnmcentee.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "kick", "url": "https://kick.com/johnmcentee" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@daterightstuff" }
+      ]
+    },
+    {
+      "id": "kanyewest",
+      "name": "Kanye West",
+      "avatar": "/featured-avatars/kanyewest.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/kanyewest" },
+        { "platform": "rumble", "url": "https://rumble.com/c/kanyeYEwest" }
+      ]
+    },
+    {
+      "id": "ryadfudl",
+      "name": "Ryad Fudl",
+      "avatar": "/featured-avatars/ryadfudl.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@Ryadsreport" },
+        { "platform": "kick", "url": "https://kick.com/ryadsreport" },
+        { "platform": "x", "url": "https://x.com/RyadsReport" }
+      ]
+    },
+    {
+      "id": "robertgreene",
+      "name": "Robert Greene",
+      "avatar": "/featured-avatars/robertgreene.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@RobertGreeneOfficial" }
+      ]
+    },
+    {
+      "id": "justinwaller",
+      "name": "Justin Waller",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z0/d/X/y/F/dXyFe.asF-18uq83-rhdyvy.jpeg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/user/jwaller7" },
+        { "platform": "x", "url": "https://x.com/Waller7J" }
+      ]
     }
   ]
 }

@@ -82,11 +82,13 @@ room is light.
 
 Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180, popup-block wording CHG-181). Enter uses the same mint as `/nest`. If the tab opens, the card says Nest World opened in a new tab (it does not show the pass URL). If the browser really blocks the popup, the card shows a short clickable "Open Nest World" label, not the raw token URL. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set. Once inside, you can walk around the courtyard on your own screen (CHG-183): Left/Right or A/D turn in place, and Up/Down or W/S walk forward or back. On a phone, the on-screen arrows work the same way. Other members do not see you move yet.
 
-## Featured (CHG-171, title CHG-174, roster CHG-184, avatars CHG-185 and CHG-186)
+## Featured (CHG-171, title CHG-174, roster CHG-184 and CHG-187, avatars CHG-185 through CHG-187)
 
-The Milliway side column has a **Featured** card under Broadcast / Tailgate with 14 creators, in this order:
+The Milliway side column has a **Featured** card under Broadcast / Tailgate with 29 creators, in this order:
 Nicholas J. Fuentes, Dr Disrespect, Russell Brand, Asmongold, Joel Webbon, Myron Gaines, Alex Jones, Andrew
-Branca, Sam Hyde, Donald Trump, Elon Musk, Tim Pool, Zherka, and Steven Crowder. Everyone is always shown. The
+Branca, Sam Hyde, Donald Trump, Elon Musk, Tim Pool, Zherka, Steven Crowder, Jay Dyer, Beardson Beardly,
+Harrison Smith, Clavicular, Jess Elofson, Mike Benz, Chud the Builder, James Fishback, Kagan Dunlap, Gypsy
+Crusader, John McEntee, Kanye West, Ryad Fudl, Robert Greene, and Justin Waller. Everyone is always shown. The
 list scrolls inside the card (about five rows and a peek of the sixth). Each row is a round avatar and a name
 that opens that creator's primary official page in a new tab. A creator who is live right now moves to the top
 and shows a red **LIVE on Rumble** badge (nothing else: no stream title); their row then opens the Rumble watch
@@ -95,23 +97,36 @@ page. The rest keep roster order.
 The roster is a data file, `lib/featuredRoster.json`, changed only when Andy asks. Each creator has an `id`, a
 `name`, an `avatar` (an official Rumble CDN profile image, a same-origin `/featured-avatars/` file, or `null`), a list of official `places` (Rumble,
 YouTube, X, Kick, Twitch, Truth Social, official site; the **first place is the row's link**), and an optional
-`liveCheck`: an official `https://rumble.com/c/<name>` channel that must also be one of the places. Every place is
+`liveCheck`: an official `https://rumble.com/c/<name>` channel that must also be one of the places. The schema
+allows one `liveCheck` string per creator, not two. Every place is
 checked at load time against exact hostnames for its platform (https, no query, port or login), so a bad entry
 fails the tests instead of reaching the page. Creators with a `liveCheck` get a live badge: the original four,
-Myron Gaines (Fresh & Fit), Alex Jones, Andrew Branca, Sam Hyde, Donald Trump, Tim Pool (Timcast IRL) and Steven
-Crowder. **Joel Webbon, Elon Musk and Zherka are links only** (YouTube `@NXRStudios`, X `elonmusk`, and
-`thezherkaofficial.com`), because there is no Rumble channel we can check for them, and a live badge for X,
-YouTube, Kick or Twitch would need a different checker. Sam Hyde's row links to MDE.tv and gets its badge from his
+Myron Gaines (Fresh & Fit), Alex Jones, Andrew Branca, Sam Hyde, Donald Trump, Tim Pool (Timcast IRL), Steven
+Crowder, Jay Dyer and Harrison Smith (The War Room Live). Harrison Smith's archive channel
+`rumble.com/c/WarRoomRumble` is a second place, not a second live check. **Everyone else is a link only**,
+because there is no Rumble `/c/` channel we check for them (Rumble `/user/` pages and Kick, YouTube, X or Twitch
+would need a different checker). Kanye West's roster includes `rumble.com/c/kanyeYEwest` as a place, but it has
+no `liveCheck` (the channel is not confirmed as his live show). Sam Hyde's row links to MDE.tv and gets its badge from his
 Rumble channel. The extra places are kept in the file for those later checkers; the card only uses the first.
 
 Images and channels are credited on the card: "Images and channels courtesy of Rumble", with a link to
 https://rumble.com/, plus a note that the other rows open each creator's own official pages. Most avatars are
 **hotlinked** from Rumble's official CDN (`hugh.cdn.rumble.cloud`), which allows cross-origin use
-(`Access-Control-Allow-Origin: *`). Four circles are same-origin files under `public/featured-avatars/`:
+(`Access-Control-Allow-Origin: *`). Ten circles are same-origin files under `public/featured-avatars/`:
 Donald Trump (`donaldtrump.jpg`, a 150×150 crop of the official 2 June 2025 White House portrait by Daniel Torok,
 U.S. government work, public domain), Joel Webbon (`joelwebbon.jpg`, official site press portrait), Elon Musk
-(`elonmusk.jpg`, U.S. Air Force photo by Trevor Cokley, 7 April 2022, public domain), and Zherka (`zherka.png`,
-official-site cutout). The avatar allow-list accepts only those two sources (the local path is
+(`elonmusk.jpg`, U.S. Air Force photo by Trevor Cokley, 7 April 2022, public domain), Zherka (`zherka.png`,
+official-site cutout), Jess Elofson (`jesselofson.jpg`, a local copy of his official X profile picture; not
+hotlinked), James Fishback (`jamesfishback.jpg`, a 150×150 crop of "FishbackPortrait (B cropped).jpg" by
+MakoMltch, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), John McEntee
+(`johnmcentee.jpg`, a 150×150 crop of "Updated McEntee (cropped 2).png" by Bacon11102, [CC0](https://creativecommons.org/publicdomain/zero/1.0/)),
+Kanye West (`kanyewest.jpg`, a 150×150 crop of "Kanye West at the 2009 Tribeca Film Festival (crop 2).jpg" by
+David Shankbone, public domain), Ryad Fudl (`ryadfudl.jpg`, a local 150×150 crop of his official Kick profile
+picture; not hotlinked), and Robert Greene (`robertgreene.jpg`, a 150×150 crop of "Robert Greene B&W.jpg",
+photograph by Author Robert Greene, originally on [Flickr](https://www.flickr.com/photos/88088424@N08/8052329908/),
+[CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)). The two CC BY-SA portraits were cropped and
+resized from the Wikimedia Commons files; that attribution covers both the original work and this adapted crop.
+The avatar allow-list accepts only those two sources (the local path is
 `/featured-avatars/<id>.png|jpg|jpeg|webp` with no slashes or `..`). A creator without a verified avatar shows
 their initials in the circle. Nothing is hotlinked from X or YouTube.
 
@@ -121,7 +136,7 @@ flags. Each creator has `id`, `name`, `avatar`, `href` (the primary place), `pla
 Tailgate's Rumble channel-page parser, but they do **not** call oEmbed and they do **not** change the shared
 Tailgate window (that stays admin-controlled via `POST /api/tailgate`). Checks run on demand when a visitor
 hits the endpoint and the cache is stale, at most once every 120 seconds (set `FEATURED_CACHE_MS` between 60000
-and 300000), one channel after another (11 Rumble channels). A check that fails keeps the last known live flag
+and 300000), one channel after another (13 Rumble channels). A check that fails keeps the last known live flag
 for that creator. Set `FEATURED_POLL=0` to keep the card and make no Rumble requests (every creator reports
 `live: false`). A fresh Tailgate "this channel is live" result for nickjfuentes is reused so that channel is not
 fetched twice. The card itself is drawn by `public/featured-card.js`, which re-checks every link against the same

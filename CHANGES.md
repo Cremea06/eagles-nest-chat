@@ -1,3 +1,26 @@
+# CHG-187: 15 more Featured creators (Dyer through Waller)
+
+Prepared 2026-12-06, committed locally, not pushed, not deployed. Stacked on unpushed CHG-186 (`8246848`). Andy asked to add Jay Dyer, Beardson Beardly, Harrison Smith, Clavicular, Jess Elofson, Mike Benz, Chud the Builder, James Fishback, Kagan Dunlap, Gypsy Crusader, John McEntee, Kanye West, Ryad Fudl, Robert Greene and Justin Waller, in that order, after the existing 14. The card now lists 29 creators. All 29 are always shown; the list still scrolls (286 px). Only a `rumble.com/c/` `liveCheck` gets a live badge: Jay Dyer (`c/JayDyer`) and Harrison Smith (`c/TheWarRoomLive`) are the two new checks, for 13 Rumble channels per cycle (the previous 11 plus these two). There is no cap on the number of checks; they still run one after another inside the existing 120 s cache and 30/min API limit. The schema allows one `liveCheck` string per creator, so Harrison's archive channel `c/WarRoomRumble` is a second place, not a second live check. Everyone else in the new fifteen is a link only (no Rumble `/user/` reader in this CHG). Kanye West's `c/kanyeYEwest` is a place only, with no `liveCheck`. Avatars: nine official Rumble CDN profile images, plus six new same-origin `/featured-avatars/` files (Jess Elofson's official X profile picture saved locally and never hotlinked; James Fishback, CC BY-SA 4.0, attribution in README; John McEntee, CC0; Kanye West, public-domain 2009 photograph; Ryad Fudl, local crop of his official Kick profile picture; Robert Greene, CC BY-SA 2.0, attribution in README). `AVATAR_RE` and the host allow-list are unchanged (no new official-site hosts). Roster order of the first 14, `/login` and `/auth` are unchanged. The card never POSTs `/api/tailgate`.
+
+| File | Change |
+|---|---|
+| `lib/featuredRoster.json` | 15 creators appended after the existing 14, in Andy's order. |
+| `public/featured-avatars/jesselofson.jpg` (new) | 150×150 local copy of Jess Elofson's official X profile picture. |
+| `public/featured-avatars/jamesfishback.jpg` (new) | 150×150 crop of the Wikimedia Commons portrait, CC BY-SA 4.0. |
+| `public/featured-avatars/johnmcentee.jpg` (new) | 150×150 crop of the Wikimedia Commons portrait, CC0. |
+| `public/featured-avatars/kanyewest.jpg` (new) | 150×150 crop of the 2009 public-domain Tribeca photograph. |
+| `public/featured-avatars/ryadfudl.jpg` (new) | 150×150 crop of his official Kick profile picture. |
+| `public/featured-avatars/robertgreene.jpg` (new) | 150×150 crop of the Wikimedia Commons portrait, CC BY-SA 2.0. |
+| `lib/featured.js` | Comments only (CHG-187 roster and the new local files). `AVATAR_RE` and `liveCheck` unchanged. |
+| `test/featured.test.js` | 29-row order, 13 live checks, new primaries and local paths, rejected lookalikes. |
+| `test/admin.server.test.js` | 29 creators, 16 links-only. |
+| `CHANGES.md`, `README.md` | This entry; Featured section updated, including CC BY-SA attribution for Fishback and Greene. |
+| `.env.example`, `server.js` | Comments only (13 channels, 29 creators). |
+
+Unchanged: `public/featured-card.js`, `public/index.html` (the 286 px scroll and first-paint four rows stay), `package.json`, `public/world/index.html`, `/login`, `/auth`.
+
+Deploy needs `git pull` and `pm2 restart "Eagles Nest"` (the roster file loads at server start), but only after CHG-186 is already pushed and live, then this commit. Rollback: `git revert` this commit (do not `git reset --hard`).
+
 # CHG-186: official avatars for Joel Webbon, Elon Musk and Zherka
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `74d9457` (CHG-185, current live Nest). Joel Webbon, Elon Musk and Zherka no longer show initials on the Featured card. Each uses a same-origin 150×150 file under `public/featured-avatars/`, already allowed by the CHG-185 `AVATAR_RE` (no regex change). Joel Webbon uses a crop of his official joelwebbon.com hero / press portrait (`/featured-avatars/joelwebbon.jpg`). Elon Musk uses a crop of the 7 April 2022 U.S. Air Force photograph by Trevor Cokley, public domain under 17 U.S.C. § 105 (`/featured-avatars/elonmusk.jpg`); his official X avatar is a launch-tower photo, not a face, and is not used. Zherka uses a tight crop of his official-site cutout, kept as a transparent PNG (`/featured-avatars/zherka.png`). Nothing is hotlinked from X or YouTube. The three rows stay links-only for live badges (still no Rumble channel to check). Roster order, live badges, links, scroll, cache, `FEATURED_POLL`, `/login` and `/auth` are unchanged. The card never POSTs `/api/tailgate`.
