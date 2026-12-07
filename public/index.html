@@ -466,14 +466,15 @@
     }
 
     /* CHG-171/184/185: Featured — official places next to Broadcast / Tailgate. Avatars: Rumble CDN or /featured-avatars/; initials otherwise. */
-    #featuredCard { display: block; padding: 12px; position: static; }
-    #featuredCard .live-head { margin-bottom: 8px; }
+    #featuredCard, #notFeaturedCard { display: block; padding: 12px; position: static; }
+    #notFeaturedCard[hidden] { display: none; }
+    #featuredCard .live-head, #notFeaturedCard .live-head { margin-bottom: 8px; }
     /* CHG-184: 14 rows would be tall, so the list scrolls inside the card: five rows plus a peek of the sixth (5.5 x 52px). */
-    #featuredList {
+    #featuredList, #notFeaturedList {
       list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; align-content: start;
       max-height: 286px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
     }
-    #featuredList:focus-visible { outline: 3px solid #f4c430; outline-offset: 2px; border-radius: 8px; }
+    #featuredList:focus-visible, #notFeaturedList:focus-visible { outline: 3px solid #f4c430; outline-offset: 2px; border-radius: 8px; }
     .featured-item {
       display: flex;
       align-items: center;
@@ -1066,11 +1067,11 @@
       color: #001433;
     }
 
-    html[data-theme="light"] #featuredCard .featured-item:hover { background: rgba(0, 20, 51, 0.06); }
-    html[data-theme="light"] #featuredCard .featured-name { color: #001433; }
-    html[data-theme="light"] #featuredCard .featured-avatar { border-color: rgba(0, 20, 51, 0.2); background: #e8eef6; }
-    html[data-theme="light"] #featuredCard .featured-initials { color: #001433; }
-    html[data-theme="light"] #featuredList { scrollbar-color: rgba(0, 20, 51, 0.35) transparent; }
+    html[data-theme="light"] #featuredCard .featured-item:hover, html[data-theme="light"] #notFeaturedCard .featured-item:hover { background: rgba(0, 20, 51, 0.06); }
+    html[data-theme="light"] #featuredCard .featured-name, html[data-theme="light"] #notFeaturedCard .featured-name { color: #001433; }
+    html[data-theme="light"] #featuredCard .featured-avatar, html[data-theme="light"] #notFeaturedCard .featured-avatar { border-color: rgba(0, 20, 51, 0.2); background: #e8eef6; }
+    html[data-theme="light"] #featuredCard .featured-initials, html[data-theme="light"] #notFeaturedCard .featured-initials { color: #001433; }
+    html[data-theme="light"] #featuredList, html[data-theme="light"] #notFeaturedList { scrollbar-color: rgba(0, 20, 51, 0.35) transparent; }
     html[data-theme="light"] #featuredCard .featured-credit { color: #2a3d5c; }
     html[data-theme="light"] #featuredCard .featured-credit a { color: #0b4f9c; }
 
@@ -1241,6 +1242,15 @@
       </li>
     </ul>
     <p class="featured-credit">Images and channels courtesy of <a href="https://rumble.com/" target="_blank" rel="noopener noreferrer">Rumble</a>. Other rows open each creator's own official pages.</p>
+  </aside>
+
+  <!-- CHG-189: Not Featured. A second list below Featured, same rows (photo, links, live badge), filled by public/featured-card.js
+       from GET /api/not-featured (lib/notFeaturedRoster.json). Stays hidden until the list has loaded. -->
+  <aside id="notFeaturedCard" class="glass" hidden>
+    <div class="live-head">
+      <h3>Not Featured</h3>
+    </div>
+    <ul id="notFeaturedList" class="featured-list" tabindex="0" aria-label="Not Featured creators"></ul>
   </aside>
 
     <!-- CHG-160/162: Chat On/Off (default On). Site-wide pause (CHG-162). Between Broadcast and Open World. -->
@@ -1520,6 +1530,13 @@
     var featuredCard = AFF_featuredCard.create({ doc: document, list: document.getElementById('featuredList'), fetchFn: function (u, o) { return fetch(u, o); } });
     featuredCard.load();
     setInterval(featuredCard.load, 120000);
+    // CHG-189: Not Featured list. Same renderer, GET /api/not-featured only; the card shows once its rows have loaded.
+    var notFeaturedBox = document.getElementById('notFeaturedCard');
+    var notFeaturedList = document.getElementById('notFeaturedList');
+    var notFeaturedCard = AFF_featuredCard.create({ doc: document, list: notFeaturedList, url: '/api/not-featured', fetchFn: function (u, o) { return fetch(u, o); } });
+    function loadNotFeatured() { return notFeaturedCard.load().then(function () { if (notFeaturedList.children.length) notFeaturedBox.hidden = false; }); }
+    loadNotFeatured();
+    setInterval(loadNotFeatured, 120000);
 
 
 

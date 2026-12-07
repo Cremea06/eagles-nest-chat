@@ -106,7 +106,7 @@ test('CREATORS: primary place and live-check channel per creator match the appro
 
 test('CREATORS: every place and avatar is valid; the host allow-list is exactly the hosts the roster uses', () => {
   const used = new Set();
-  for (const c of F.CREATORS) {
+  for (const c of [...F.CREATORS, ...F.NOT_FEATURED]) { // CHG-189: the Not Featured roster uses the same host allow-list
     assert.ok(/^[A-Za-z0-9_-]{1,32}$/.test(c.id));
     assert.ok(c.places.length >= 1);
     assert.strictEqual(c.primary, c.places[0]);
@@ -415,7 +415,7 @@ test('index.html: Featured card first paint (the four), credit, scroll CSS, rend
   assert.match(html, /<script src="\/featured-card\.js"><\/script>/);
   assert.match(html, /AFF_featuredCard\.create\(/);
   // 29 rows scroll inside the card: about five rows and a peek of the sixth
-  const css = html.slice(html.indexOf('#featuredList {'), html.indexOf('#featuredList {') + 400);
+  const css = html.slice(html.indexOf('#featuredList, #notFeaturedList {'), html.indexOf('#featuredList, #notFeaturedList {') + 400); // CHG-189: shared with Not Featured
   assert.match(css, /max-height:\s*286px/);
   assert.match(css, /overflow-y:\s*auto/);
   assert.match(html, /id="featuredList"[^>]*tabindex="0"[^>]*aria-label="Featured creators"/);

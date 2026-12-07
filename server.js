@@ -120,6 +120,10 @@ app.all('/api/tailgate', tailgate.tailgateRoute(tailgateState));
 // change the admin-controlled Tailgate.
 const featuredApi = featured.createFeatured({ getTailgate: () => tailgateState.get() });
 app.all('/api/featured', featuredApi.handler);
+// CHG-189: GET /api/not-featured -> the Not Featured list (lib/notFeaturedRoster.json, 10 people), same shape, rules, cache and
+// limits as /api/featured but its own cache and rate limiter. Only Sneako and Candace Owens have a Rumble liveCheck; the rest are links.
+const notFeaturedApi = featured.createFeatured({ creators: featured.NOT_FEATURED });
+app.all('/api/not-featured', notFeaturedApi.handler);
 
 // CHG-164: GET /api/repo-version -> {available, sha?, date?, url?} for the Build-your-own card (GitHub main tip, 1 h cache, 30/min).
 const repoVersion = createRepoVersion();

@@ -1,3 +1,24 @@
+# CHG-189: Not Featured list below Featured
+
+Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `c8c6ff7` (CHG-188, `origin/main`). Andy asked for a second list, **Not Featured**, directly below Featured, whose rows match Featured (photo, links, live badge). The card has the title only, no other text. It lists Adam Mockler, Dean Withers, Hasan Piker, Sneako, Destiny, Stephen King, Bill Gates, Piers Morgan, Candace Owens and Sam Harris, in that order. (Robert De Niro was researched and then left off, by Andy's choice.) The roster is a new data file with the same schema and checks as Featured, served by a new `GET /api/not-featured` (own cache and rate limiter) and drawn by the same `featured-card.js`. Only Sneako (`rumble.com/c/Sneako`) and Candace Owens (`rumble.com/c/RealCandaceO`) have a Rumble live check; the other eight are links only. Avatars: Rumble CDN for Sneako and Candace; eight new 150x150 same-origin crops of Wikimedia Commons portraits (CC BY or CC BY-SA, credits in README). The card stays hidden until its list loads.
+
+| File | Change |
+|---|---|
+| `lib/notFeaturedRoster.json` (new) | The ten people, places, avatars and two Rumble `liveCheck`s. |
+| `lib/featured.js` | Loads `NOT_FEATURED`; `createFeatured` takes an optional `creators` list. |
+| `server.js` | Mounts `GET /api/not-featured`. |
+| `public/featured-card.js` | Optional `url` (only `/api/not-featured` or the default `/api/featured`). |
+| `public/index.html` | New `#notFeaturedCard` directly after Featured (hidden until loaded), shared CSS selectors, its loader. |
+| `package.json` | `npm test` also runs `test/notFeatured.test.js`. |
+| `public/featured-avatars/` | Eight new JPEGs: adammockler, deanwithers, hasanpiker, destiny, stephenking, billgates, piersmorgan, samharris. |
+| `test/notFeatured.test.js` (new) | Roster, places, live checks, avatars, endpoint, markup, renderer. |
+| `test/featured.test.js` | Two assertions widened: the host allow-list now covers both rosters, and the shared scroll-CSS selector. |
+| `CHANGES.md`, `README.md` | This entry; new Not Featured section with photo credits. |
+
+Unchanged: Featured's 29 rows, order and 13 live checks (Not Featured adds two more Rumble checks, 15 per cycle across both lists), dependencies, `/login`, `/auth`, `/api/tailgate`.
+
+Deploy needs `git pull` and `pm2 restart "Eagles Nest"` (the roster file, `lib/featured.js` and `server.js` load at server start), then a hard refresh. Rollback: `git revert` this commit (do not `git reset --hard`).
+
 # CHG-188: Alex Jones live badge reads "LIVE on X"
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `5ac64d3` (CHG-187, current `origin/main`). Alex Jones's Featured row still uses his official Rumble channel (`c/TheAlexJonesShowLive`) to decide whether he is live. When he is live, the badge reads **LIVE on X** instead of **LIVE on Rumble**, and the row opens his official X profile, https://x.com/RealAlexJones (verified, active). The live flag is not taken from X, and there is no X API key or scrape. This is a per-creator roster override: optional `liveLabel` and `liveLink` must be set together, `liveLabel` is an allow-listed platform name, and `liveLink` must be an https URL on an allowed host that matches that label and is also one of the creator's places. Everyone else is unchanged (still "LIVE on Rumble" and the Rumble watch page). His Rumble CDN avatar is unchanged. Nothing is hotlinked from X or YouTube. `/login` and `/auth` are untouched. The card never POSTs `/api/tailgate`. The admin page still shows only a generic LIVE tag, not the platform name.

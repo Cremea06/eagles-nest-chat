@@ -118,7 +118,7 @@ Rumble channel. The extra places are kept in the file for those later checkers; 
 Images and channels are credited on the card: "Images and channels courtesy of Rumble", with a link to
 https://rumble.com/, plus a note that the other rows open each creator's own official pages. Most avatars are
 **hotlinked** from Rumble's official CDN (`hugh.cdn.rumble.cloud`), which allows cross-origin use
-(`Access-Control-Allow-Origin: *`). Ten circles are same-origin files under `public/featured-avatars/`:
+(`Access-Control-Allow-Origin: *`). Ten circles are same-origin files under `public/featured-avatars/` (eight more belong to Not Featured, below):
 Donald Trump (`donaldtrump.jpg`, a 150×150 crop of the official 2 June 2025 White House portrait by Daniel Torok,
 U.S. government work, public domain), Joel Webbon (`joelwebbon.jpg`, official site press portrait), Elon Musk
 (`elonmusk.jpg`, U.S. Air Force photo by Trevor Cokley, 7 April 2022, public domain), Zherka (`zherka.png`,
@@ -152,6 +152,51 @@ exact hostnames and only ever sends a GET.
 Clicking a live creator still goes out to Rumble, except Alex Jones's live row, which goes to his official
 X profile. Pinning a show into the room's Tailgate window is an admin step (`POST /api/tailgate`), not
 something the card does on its own.
+
+## Not Featured (CHG-189)
+
+Directly below Featured, the side column has a second card titled **Not Featured**. It has no other text. It
+lists 10 people in the order Andy named them: Adam Mockler, Dean Withers, Hasan Piker, Sneako, Destiny, Stephen
+King, Bill Gates, Piers Morgan, Candace Owens and Sam Harris. Each row is the same as a
+Featured row: a round photo, the name, and a link that opens in a new tab. The card is hidden until its list
+has loaded, so a failed load shows nothing rather than an empty box. It scrolls like Featured.
+
+It is drawn by the same code as Featured (`public/featured-card.js`, which re-checks every link against the same
+exact hostnames and only ever sends a GET) from `GET /api/not-featured` (same origin, 30 requests a minute per
+visitor, its own cache and rate limiter). The roster is a data file, `lib/notFeaturedRoster.json`, with the same
+schema and load-time checks as `lib/featuredRoster.json`, and it changes only when Andy asks. An id may not
+appear in both lists. The first place in each entry is the row's link:
+
+| Person | Row opens | Other places | Live badge |
+|---|---|---|---|
+| Adam Mockler | YouTube @adammockler | X @adammocklerr | link only |
+| Dean Withers | YouTube @deanwithrs | X @itsdeaann | link only |
+| Hasan Piker | Twitch hasanabi | YouTube @HasanAbi, X @hasanthehun | link only |
+| Sneako | Rumble c/Sneako | Kick sneako, X @sneako | **LIVE on Rumble** (Rumble `/c/` check) |
+| Destiny (Steven Bonnell) | Kick destiny | YouTube @destiny, X @TheOmniLiberal | link only |
+| Stephen King | X @StephenKing | none | link only |
+| Bill Gates | YouTube @BillGates | X @BillGates | link only |
+| Piers Morgan | YouTube @PiersMorganUncensored | X @piersmorgan | link only |
+| Candace Owens | Rumble c/RealCandaceO | YouTube @RealCandaceO, X @RealCandaceO | **LIVE on Rumble** (Rumble `/c/` check) |
+| Sam Harris | YouTube @samharrisorg | X @samharrisorg | link only |
+
+Only Sneako and Candace Owens get a live badge, from their own Rumble channels; the check, the cache (120 s) and
+the badge text ("LIVE on Rumble", no stream title) are the same as Featured's, and `FEATURED_POLL=0` turns
+these two checks off as well. Everyone else is a link only. Dean Withers's YouTube is `@deanwithrs`: `@DeanWithers`
+is a different, tiny channel.
+
+Photos: Sneako and Candace Owens use their official Rumble channel pictures (hotlinked from Rumble's CDN, as in
+Featured). The other eight are same-origin 150x150 crops in `public/featured-avatars/` of Wikimedia Commons
+portraits; nothing is hotlinked from X or YouTube. Credits (the crops are adapted from the originals; the licence
+named below covers both):
+- Adam Mockler (`adammockler.jpg`): "Adam Mockler speaking in Phoenix, AZ (cropped).jpg" by Coldstoner234, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Dean Withers (`deanwithers.jpg`): "Dean Withers Texas 2025.jpg" by Gage Skidmore, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+- Hasan Piker (`hasanpiker.jpg`): "HasanStLouis-20260501-234558761 (cropped).jpg" by Poisonwithahawkseye, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Destiny (`destiny.jpg`): "Steven "Destiny" Bonnell, 2022 (cropped).jpg" by Lex Fridman, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+- Stephen King (`stephenking.jpg`): "Stephen King at the 2024 Toronto International Film Festival 2 (cropped).jpg" by Kevin Payravi, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Bill Gates (`billgates.jpg`): "Bill Gates at the European Commission - P067383-987995 (cropped) 5.jpg" by Bogdan Hoyaux / European Union, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Piers Morgan (`piersmorgan.jpg`): "Piers Morgan at 2026 SXSW London (cropped).jpg" by DavidPMaynard, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Sam Harris (`samharris.jpg`): "Sam Harris 2016 (cropped).jpg" by Christopher Michel (Cmichel67), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## Admin console (CHG-173, read-only)
 

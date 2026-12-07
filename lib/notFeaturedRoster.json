@@ -1,0 +1,107 @@
+{
+  "creators": [
+    {
+      "id": "adammockler",
+      "name": "Adam Mockler",
+      "avatar": "/featured-avatars/adammockler.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@adammockler" },
+        { "platform": "x", "url": "https://x.com/adammocklerr" }
+      ]
+    },
+    {
+      "id": "deanwithers",
+      "name": "Dean Withers",
+      "avatar": "/featured-avatars/deanwithers.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@deanwithrs" },
+        { "platform": "x", "url": "https://x.com/itsdeaann" }
+      ]
+    },
+    {
+      "id": "hasanpiker",
+      "name": "Hasan Piker",
+      "avatar": "/featured-avatars/hasanpiker.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "twitch", "url": "https://www.twitch.tv/hasanabi" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@HasanAbi" },
+        { "platform": "x", "url": "https://x.com/hasanthehun" }
+      ]
+    },
+    {
+      "id": "sneako",
+      "name": "Sneako",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/c/2/f/i/c2fia.baa-SNEAKO-rlcue8.jpeg",
+      "liveCheck": "https://rumble.com/c/Sneako",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/Sneako" },
+        { "platform": "kick", "url": "https://kick.com/sneako" },
+        { "platform": "x", "url": "https://x.com/sneako" }
+      ]
+    },
+    {
+      "id": "destiny",
+      "name": "Destiny",
+      "avatar": "/featured-avatars/destiny.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "kick", "url": "https://kick.com/destiny" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@destiny" },
+        { "platform": "x", "url": "https://x.com/TheOmniLiberal" }
+      ]
+    },
+    {
+      "id": "stephenking",
+      "name": "Stephen King",
+      "avatar": "/featured-avatars/stephenking.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "x", "url": "https://x.com/StephenKing" }
+      ]
+    },
+    {
+      "id": "billgates",
+      "name": "Bill Gates",
+      "avatar": "/featured-avatars/billgates.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@BillGates" },
+        { "platform": "x", "url": "https://x.com/BillGates" }
+      ]
+    },
+    {
+      "id": "piersmorgan",
+      "name": "Piers Morgan",
+      "avatar": "/featured-avatars/piersmorgan.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@PiersMorganUncensored" },
+        { "platform": "x", "url": "https://x.com/piersmorgan" }
+      ]
+    },
+    {
+      "id": "candaceowens",
+      "name": "Candace Owens",
+      "avatar": "https://hugh.cdn.rumble.cloud/video/z8/P/7/A/y/P7Aya.baa-RealCandaceO-tf0arz.png",
+      "liveCheck": "https://rumble.com/c/RealCandaceO",
+      "places": [
+        { "platform": "rumble", "url": "https://rumble.com/c/RealCandaceO" },
+        { "platform": "youtube", "url": "https://www.youtube.com/@RealCandaceO" },
+        { "platform": "x", "url": "https://x.com/RealCandaceO" }
+      ]
+    },
+    {
+      "id": "samharris",
+      "name": "Sam Harris",
+      "avatar": "/featured-avatars/samharris.jpg",
+      "liveCheck": null,
+      "places": [
+        { "platform": "youtube", "url": "https://www.youtube.com/@samharrisorg" },
+        { "platform": "x", "url": "https://x.com/samharrisorg" }
+      ]
+    }
+  ]
+}

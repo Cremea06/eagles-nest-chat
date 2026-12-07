@@ -5,6 +5,7 @@
    his official X profile). Badge text is "LIVE on " plus an allow-listed liveOn value (never a stream title).
    Every URL is re-checked here against exact hostnames before it becomes an href. Images are official Rumble CDN avatars
    or a same-origin /featured-avatars/ file; a creator without one gets initials. Nothing is hotlinked from X or YouTube.
+   CHG-189: the same renderer fills the Not Featured list (#notFeaturedList) from GET /api/not-featured.
    Loaded by public/index.html; also required by test/. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -61,11 +62,13 @@
     return rows;
   }
 
-  // opts: { doc, list, fetchFn }; returns { render, load }.
+  // opts: { doc, list, fetchFn, url? }; url defaults to /api/featured (CHG-189: the Not Featured list passes /api/not-featured).
+  // Returns { render, load }.
   function create(opts) {
     var doc = opts.doc;
     var list = opts.list;
     var fetchFn = opts.fetchFn;
+    var apiUrl = opts.url === '/api/not-featured' ? '/api/not-featured' : '/api/featured'; // only these two same-origin GETs
     var els = {}; // id -> {li, a, badge, text}
     var built = '';
 
@@ -151,7 +154,7 @@
 
     function load() {
       var p;
-      try { p = Promise.resolve(fetchFn('/api/featured', { cache: 'no-store' })); } catch (e) { p = Promise.reject(e); }
+      try { p = Promise.resolve(fetchFn(apiUrl, { cache: 'no-store' })); } catch (e) { p = Promise.reject(e); }
       return p.then(function (r) { return r && r.ok ? r.json() : null; })
         .then(function (st) { if (st) render(st); })
         .catch(function () { /* quiet: keep what is showing */ });
