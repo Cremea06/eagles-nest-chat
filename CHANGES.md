@@ -1,3 +1,25 @@
+# CHG-190: Twitch live check for Featured and Not Featured
+
+Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `eec9a72` (CHG-189, `origin/main`). Andy noticed Asmongold was live on Twitch while his row, which only watched Rumble, showed nothing. Every creator with a Twitch place on either list is now live-checked on Twitch, and a live stream shows **LIVE on Twitch** and opens that Twitch channel. Checked rows: Asmongold (`twitch.tv/zackrawrr`, added as a second place after Rumble; his old `twitch.tv/asmongold` last streamed in 2023), Alex Jones (`alexjonesnetwork`), Clavicular (`clavicular`) and Kagan Dunlap (`kagan_dunlap`) on Featured, and Hasan Piker (`hasanabi`) on Not Featured. The roster needs no new field: a `twitch` place is the check.
+
+Method: one batched request per list per refresh (same 120 s cache, 10 s timeout, 1 MB cap, no redirects) to Twitch's public GraphQL endpoint with the public web Client-ID, reading only `stream.type === "live"`. No credentials. If both `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` are set, the official Helix API is used instead with no other change. Fails closed: any error, timeout, bad JSON or unexpected shape shows Twitch channels as not live for that cycle. No title, viewer count or image is read, stored or served; nothing is hotlinked from Twitch. Risk: the gql endpoint is unofficial, so Twitch could change it or block datacenter addresses; the rows would then show not live (never a false live) until the Helix env vars are set.
+
+Precedence (live if Rumble or Twitch is live): Rumble live wins as before (Alex Jones's roster override reads **LIVE on X**, everyone else **LIVE on Rumble** with the watch page); otherwise Twitch live reads **LIVE on Twitch** and links to the Twitch channel, including for Alex Jones. Rows with neither are unchanged.
+
+| File | Change |
+|---|---|
+| `lib/twitchLive.js` (new) | gql and Helix checkers, parsers, timeouts, batching, fail-closed errors. |
+| `lib/featured.js` | Reads each `twitch` place as a check, one batched Twitch call per refresh, precedence, `checked` true for Twitch rows. |
+| `lib/featuredRoster.json` | Asmongold gets `https://www.twitch.tv/zackrawrr` after his Rumble place. |
+| `test/twitch-live.test.js` (new) | Parser fixtures, checker with fake fetch (gql, Helix, batching, token, timeouts, failures), roster, precedence, fail-closed, cadence; no real network. |
+| `test/featured.test.js`, `test/notFeatured.test.js`, `test/admin.server.test.js` | Expectations updated: Twitch rows are `checked`; Rumble-order tests stub the Twitch call; admin link-only count 16 to 14. |
+| `package.json` | `npm test` also runs `test/twitch-live.test.js`. |
+| `CHANGES.md`, `README.md` | This entry; new "Twitch live check" section. |
+
+Unchanged: the card (`public/featured-card.js` already shows any allow-listed `liveOn` with a `liveLink`), the Tailgate Party and its manual Twitch switch, `/login`, `/auth`, `/api/tailgate`, dependencies. The admin page still shows only a generic LIVE tag.
+
+Deploy needs `git pull` and `pm2 restart "Eagles Nest"` (the roster and `lib/` load at server start), then a hard refresh. Optional later: set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` to use Helix. Rollback: `git revert` this commit (do not `git reset --hard`).
+
 # CHG-189: Not Featured list below Featured
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `c8c6ff7` (CHG-188, `origin/main`). Andy asked for a second list, **Not Featured**, directly below Featured, whose rows match Featured (photo, links, live badge). The card has the title only, no other text. It lists Adam Mockler, Dean Withers, Hasan Piker, Sneako, Destiny, Stephen King, Bill Gates, Piers Morgan, Candace Owens and Sam Harris, in that order. (Robert De Niro was researched and then left off, by Andy's choice.) The roster is a new data file with the same schema and checks as Featured, served by a new `GET /api/not-featured` (own cache and rate limiter) and drawn by the same `featured-card.js`. Only Sneako (`rumble.com/c/Sneako`) and Candace Owens (`rumble.com/c/RealCandaceO`) have a Rumble live check; the other eight are links only. Avatars: Rumble CDN for Sneako and Candace; eight new 150x150 same-origin crops of Wikimedia Commons portraits (CC BY or CC BY-SA, credits in README). The card stays hidden until its list loads.

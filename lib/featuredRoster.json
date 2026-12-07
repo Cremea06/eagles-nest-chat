@@ -33,7 +33,8 @@
       "avatar": "https://hugh.cdn.rumble.cloud/video/z8/I/i/a/E/IiaEa.baa-Asmongold-tbnxti.jpeg",
       "liveCheck": "https://rumble.com/c/Asmongold",
       "places": [
-        { "platform": "rumble", "url": "https://rumble.com/c/Asmongold" }
+        { "platform": "rumble", "url": "https://rumble.com/c/Asmongold" },
+        { "platform": "twitch", "url": "https://www.twitch.tv/zackrawrr" }
       ]
     },
     {

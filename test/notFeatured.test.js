@@ -85,7 +85,7 @@ test('createFeatured({creators}): snapshot lists the ten, link-only except two R
   assert.deepStrictEqual(s.creators.map((c) => c.id), ORDER);
   for (const c of s.creators) {
     assert.strictEqual(c.live, false);
-    assert.strictEqual(c.checked, !!CHECKED[c.id]);
+    assert.strictEqual(c.checked, !!CHECKED[c.id] || c.id === 'hasanpiker'); // CHG-190: Hasan's Twitch place is live-checked
     assert.strictEqual(c.href, PRIMARY[c.id]);
     assert.ok(!('liveOn' in c));
   }
@@ -101,7 +101,7 @@ test('refresh checks only the two Rumble channels, in order; live badge says "LI
   const order = [];
   const fake = async (u) => { order.push(u); if (!pages[u]) throw new Error('unexpected ' + u); return { ok: true, text: async () => pages[u] }; };
   let t = 1000;
-  const api = F.createFeatured({ poll: true, fetch: fake, now: () => t, cacheMs: 120000, timeoutMs: 1000, creators: F.NOT_FEATURED });
+  const api = F.createFeatured({ poll: true, fetch: fake, now: () => t, cacheMs: 120000, timeoutMs: 1000, creators: F.NOT_FEATURED, checkTwitch: async () => new Map() });
   const s = await api.refresh();
   assert.deepStrictEqual(order, ['https://rumble.com/c/Sneako', 'https://rumble.com/c/RealCandaceO']);
   const m = Object.fromEntries(s.creators.map((c) => [c.id, c]));
@@ -109,7 +109,7 @@ test('refresh checks only the two Rumble channels, in order; live badge says "LI
   assert.strictEqual(m.sneako.liveOn, 'Rumble');
   assert.strictEqual(m.sneako.watchUrl, 'https://rumble.com/v1sn-ep.html');
   assert.strictEqual(m.candaceowens.live, false);
-  for (const id of ORDER.filter((x) => !CHECKED[x])) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, false); }
+  for (const id of ORDER.filter((x) => !CHECKED[x])) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, id === 'hasanpiker'); }
   const before = order.length;
   t += 30 * 1000; api.maybeRefresh(); await new Promise((r) => setImmediate(r));
   assert.strictEqual(order.length, before, 'fresh cache must not refetch');

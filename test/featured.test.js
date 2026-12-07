@@ -28,6 +28,8 @@ const LINK_ONLY = [
   'beardsonbeardly', 'clavicular', 'jesselofson', 'mikebenz', 'chudthebuilder', 'jamesfishback', 'kagandunlap',
   'gypsycrusader', 'johnmcentee', 'kanyewest', 'ryadfudl', 'robertgreene', 'justinwaller',
 ];
+// CHG-190: link-only for Rumble, but their Twitch place is live-checked (see test/twitch-live.test.js).
+const TWITCH_ONLY = ['clavicular', 'kagandunlap'];
 const byId = (id) => F.CREATORS.find((c) => c.id === id);
 const ROSTER_RAW = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lib', 'featuredRoster.json'), 'utf8'));
 const hostOf = (u) => new URL(u).hostname;
@@ -240,8 +242,8 @@ test('snapshot with polling off is live:false, checkedAt null, no fetches', asyn
     assert.ok(!('liveOn' in c));
     assert.ok(!('liveLink' in c));
     assert.ok(c.href.startsWith('https://') && c.places.length >= 1 && c.places[0].url === c.href);
-    assert.strictEqual(c.checked, !LINK_ONLY.includes(c.id));
-    assert.strictEqual('channel' in c, c.checked);
+    assert.strictEqual(c.checked, !LINK_ONLY.includes(c.id) || TWITCH_ONLY.includes(c.id)); // CHG-190: a Twitch place is checked too
+    assert.strictEqual('channel' in c, !LINK_ONLY.includes(c.id));
   }
   await api.refresh();
   api.maybeRefresh();
@@ -266,7 +268,7 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" except Alex Jones (LI
     return { ok: true, text: async () => page };
   };
   let t = 1000;
-  const api = F.createFeatured({ poll: true, fetch: fake, now: () => t, cacheMs: 120000, timeoutMs: 1000 });
+  const api = F.createFeatured({ poll: true, fetch: fake, now: () => t, cacheMs: 120000, timeoutMs: 1000, checkTwitch: async () => new Map() }); // Twitch is tested in twitch-live.test.js
   const s = await api.refresh();
   const checkable = F.CREATORS.filter((c) => c.channel).map((c) => c.channel);
   assert.strictEqual(checkable.length, 13);
@@ -296,7 +298,7 @@ test('refresh uses findLiveVideo; live watchUrl + "Rumble" except Alex Jones (LI
   assert.strictEqual(m.alexjones.liveLink, 'https://x.com/RealAlexJones');
   assert.ok(!('watchUrl' in m.alexjones), 'a liveLink override does not also send the Rumble watch URL');
   assert.ok(m.alexjones.avatar.startsWith('https://hugh.cdn.rumble.cloud/'));
-  for (const id of LINK_ONLY) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, false); assert.ok(!('liveOn' in m[id])); assert.ok(!('liveLink' in m[id])); }
+  for (const id of LINK_ONLY) { assert.strictEqual(m[id].live, false); assert.strictEqual(m[id].checked, TWITCH_ONLY.includes(id)); assert.ok(!('liveOn' in m[id])); assert.ok(!('liveLink' in m[id])); }
   for (const c of s.creators) assert.ok(!('title' in c) && !JSON.stringify(c).includes('"ep"'), 'no stream titles in the payload');
   assert.ok(s.checkedAt);
   const before = order.length;
