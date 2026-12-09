@@ -6,6 +6,11 @@
    Every URL is re-checked here against exact hostnames before it becomes an href. Images are official Rumble CDN avatars
    or a same-origin /featured-avatars/ file; a creator without one gets initials. Nothing is hotlinked from X or YouTube.
    CHG-189: the same renderer fills the Not Featured list (#notFeaturedList) from GET /api/not-featured.
+   CHG-192: a live creator gets one red pill per platform they are live on, side by side (from the API's `lives` list; an older
+   answer with only liveOn/liveLink becomes a single pill). The pill says just the platform ("Rumble", "Twitch", "Kick", "X"),
+   and its title/aria-label says "Live on <platform>". Each pill is its own link to that platform's stream; the rest of the row
+   (photo and name) is one link, so pills are not nested inside it. createSummary() draws the "LIVE NOW  Twitch 1 · Rumble 2" line
+   from the rows a card reports (opts.onRender); which cards count is chosen where it is created (see public/index.html).
    Loaded by public/index.html; also required by test/. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -24,6 +29,8 @@
   var PLATFORM_LABEL = { rumble: 'Rumble', youtube: 'YouTube', x: 'X', kick: 'Kick', twitch: 'Twitch', truthsocial: 'Truth Social', site: 'official site' };
   // Allow-listed liveOn values, same set as LIVE_LABELS in lib/featured.js (a test keeps the two lists identical).
   var LIVE_ON = { Rumble: 'Rumble', YouTube: 'YouTube', X: 'X', Kick: 'Kick', Twitch: 'Twitch', 'Truth Social': 'Truth Social' };
+  // Order of the platforms in the "LIVE NOW" summary line (fixed, so the line does not reshuffle as counts change).
+  var LIVE_ORDER = ['Twitch', 'Rumble', 'Kick', 'X', 'YouTube', 'Truth Social'];
 
   // https, an exact allowed host, no login/port/query/hash. Returns the URL or null.
   function safeUrl(u) {
@@ -48,39 +55,98 @@
     return (first + last).toUpperCase();
   }
 
+  // The platforms a creator is live on right now, as [{platform, link}] (platform allow-listed, link a safe https URL, one per platform).
+  // Uses the API's `lives` list; an older answer with only liveOn/liveLink/watchUrl gives one entry. Needs live === true.
+  function livesOf(c) {
+    if (!c || c.live !== true) return [];
+    var src = Array.isArray(c.lives) ? c.lives : (typeof c.liveOn === 'string' ? [{ platform: c.liveOn, link: safeUrl(c.liveLink) || safeWatch(c.watchUrl) }] : []);
+    var out = [];
+    var seen = {};
+    src.forEach(function (l) {
+      if (!l || typeof l.platform !== 'string' || LIVE_ON[l.platform] === undefined || seen[l.platform]) return;
+      var link = safeUrl(l.link) || safeWatch(l.link) || safeUrl(c.href);
+      if (!link) return;
+      seen[l.platform] = true;
+      out.push({ platform: l.platform, link: link });
+    });
+    return out;
+  }
+
   // Keep only well-formed creators, then live ones first; ties keep the order the server sent (the roster order).
   function arrange(list) {
     var rows = [];
     (Array.isArray(list) ? list : []).forEach(function (c, i) {
       if (!c || typeof c.id !== 'string' || !ID_RE.test(c.id) || typeof c.name !== 'string' || !c.name) return;
-      var live = c.live === true && LIVE_ON[c.liveOn] !== undefined;
-      var href = (live && safeUrl(c.liveLink)) || (live && safeWatch(c.watchUrl)) || safeUrl(c.href);
+      var lives = livesOf(c);
+      var live = lives.length > 0;
+      var href = (live && lives[0].link) || safeUrl(c.href);
       if (!href) return;
-      rows.push({ c: c, i: i, live: live, href: href });
+      rows.push({ c: c, i: i, live: live, lives: lives, href: href });
     });
     rows.sort(function (a, b) { return (b.live ? 1 : 0) - (a.live ? 1 : 0) || a.i - b.i; });
     return rows;
   }
 
-  // opts: { doc, list, fetchFn, url? }; url defaults to /api/featured (CHG-189: the Not Featured list passes /api/not-featured).
-  // Returns { render, load }.
+  // rows (from arrange) -> { Platform: number of creators live on it }. A creator counts once per platform.
+  function countLives(rows) {
+    var n = {};
+    (rows || []).forEach(function (r) { (r.lives || []).forEach(function (l) { n[l.platform] = (n[l.platform] || 0) + 1; }); });
+    return n;
+  }
+
+  // The "LIVE NOW  Twitch 1 · Rumble 2 · Kick 1 · X 1" line. opts: { doc, el, include } where include lists the sources that count,
+  // e.g. ['featured'] (CHG-192) or ['featured', 'notFeatured']. update(source, rows) is called by each card (via onRender).
+  // Only platforms with at least one live creator are shown; the whole line is hidden when nobody counted is live.
+  function createSummary(opts) {
+    var doc = opts.doc;
+    var el = opts.el;
+    var include = Array.isArray(opts.include) ? opts.include : [];
+    var per = {};
+    function make(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function draw() {
+      var total = {};
+      include.forEach(function (src) {
+        var n = per[src] || {};
+        Object.keys(n).forEach(function (p) { total[p] = (total[p] || 0) + n[p]; });
+      });
+      var shown = LIVE_ORDER.filter(function (p) { return total[p] > 0; });
+      while (el.firstChild) el.removeChild(el.firstChild);
+      if (!shown.length) { el.hidden = true; return; }
+      el.appendChild(make('span', 'featured-summary-label', 'Live now'));
+      shown.forEach(function (p) {
+        var item = make('span', 'sum-item', p + ' ');
+        item.appendChild(make('b', null, String(total[p])));
+        el.appendChild(item);
+      });
+      el.hidden = false;
+    }
+    function update(source, rows) { per[source] = countLives(rows); draw(); }
+    return { update: update, draw: draw };
+  }
+
+  // opts: { doc, list, fetchFn, url?, onRender? }; url defaults to /api/featured (CHG-189: the Not Featured list passes /api/not-featured).
+  // onRender(rows) is called after every successful render (CHG-192: feeds the "LIVE NOW" summary). Returns { render, load }.
   function create(opts) {
     var doc = opts.doc;
     var list = opts.list;
     var fetchFn = opts.fetchFn;
     var apiUrl = opts.url === '/api/not-featured' ? '/api/not-featured' : '/api/featured'; // only these two same-origin GETs
-    var els = {}; // id -> {li, a, badge, text}
+    var els = {}; // id -> {li, a, pills, sig}
     var built = '';
 
     function make(tag, cls) { var e = doc.createElement(tag); if (cls) e.className = cls; return e; }
 
     function build(r) {
       var c = r.c;
-      var li = make('li');
+      var li = make('li', 'featured-row');
+      // The link: the name. A stretched ::after (public/index.html) makes the whole row, photo included, click through to it.
       var a = make('a', 'featured-item');
       a.setAttribute('data-featured-id', c.id);
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener noreferrer');
+      var nm = make('span', 'featured-name');
+      nm.textContent = c.name;
+      a.appendChild(nm);
       var av = safeAvatar(c.avatar);
       var pic;
       if (av) {
@@ -95,36 +161,40 @@
         pic.setAttribute('aria-hidden', 'true');
         pic.textContent = initials(c.name);
       }
-      var box = make('span', 'featured-text');
-      var nm = make('span', 'featured-name');
-      nm.textContent = c.name;
-      var badge = make('span', 'live-badge featured-live');
-      badge.hidden = true;
-      var dot = make('span', 'dot');
-      var text = make('span', 'featured-live-text');
-      badge.appendChild(dot);
-      badge.appendChild(text);
-      box.appendChild(nm);
-      box.appendChild(badge);
-      a.appendChild(pic);
-      a.appendChild(box);
+      // The live pills: each its own link, so they sit beside the name's link, never inside it.
+      var pills = make('span', 'featured-pills');
       li.appendChild(a);
-      return { li: li, a: a, badge: badge, text: text };
+      li.appendChild(pic);
+      li.appendChild(pills);
+      return { li: li, a: a, pills: pills, sig: '' };
+    }
+
+    function pill(name, l) {
+      var p = make('a', 'live-badge featured-live on');
+      p.setAttribute('href', l.link);
+      p.setAttribute('target', '_blank');
+      p.setAttribute('rel', 'noopener noreferrer');
+      p.setAttribute('title', 'Live on ' + LIVE_ON[l.platform]);
+      p.setAttribute('aria-label', name + ' is live on ' + LIVE_ON[l.platform]);
+      p.appendChild(make('span', 'dot'));
+      var t = make('span', 'featured-live-text');
+      t.textContent = LIVE_ON[l.platform];
+      p.appendChild(t);
+      return p;
     }
 
     function update(r) {
       var e = els[r.c.id];
       e.a.setAttribute('href', r.href);
       var label = PLATFORM_LABEL[r.c.platform];
-      e.a.setAttribute('title', r.live ? r.c.name + ' is live on ' + LIVE_ON[r.c.liveOn] : (label ? r.c.name + ' on ' + label : r.c.name));
-      if (r.live) {
-        e.text.textContent = 'LIVE on ' + LIVE_ON[r.c.liveOn];
-        e.badge.hidden = false;
-        e.badge.classList.add('on');
-      } else {
-        e.text.textContent = '';
-        e.badge.hidden = true;
-        e.badge.classList.remove('on');
+      var names = r.lives.map(function (l) { return LIVE_ON[l.platform]; });
+      e.a.setAttribute('title', r.live ? r.c.name + ' is live on ' + names.join(' and ') : (label ? r.c.name + ' on ' + label : r.c.name));
+      // Rebuild the pills only when they actually changed, so a refresh does not move focus.
+      var sig = r.lives.map(function (l) { return l.platform + ' ' + l.link; }).join('\n');
+      if (sig !== e.sig) {
+        while (e.pills.firstChild) e.pills.removeChild(e.pills.firstChild);
+        r.lives.forEach(function (l) { e.pills.appendChild(pill(r.c.name, l)); });
+        e.sig = sig;
       }
     }
 
@@ -149,6 +219,7 @@
         want.forEach(function (li) { list.appendChild(li); });
         list.scrollTop = top;
       }
+      if (typeof opts.onRender === 'function') { try { opts.onRender(rows); } catch (e) { /* the summary must never break the list */ } }
       return true;
     }
 
@@ -163,5 +234,8 @@
     return { render: render, load: load };
   }
 
-  return { HOSTS: HOSTS, AVATAR_RE: AVATAR_RE, LIVE_ON: LIVE_ON, safeUrl: safeUrl, safeWatch: safeWatch, safeAvatar: safeAvatar, initials: initials, arrange: arrange, create: create };
+  return {
+    HOSTS: HOSTS, AVATAR_RE: AVATAR_RE, LIVE_ON: LIVE_ON, LIVE_ORDER: LIVE_ORDER, safeUrl: safeUrl, safeWatch: safeWatch, safeAvatar: safeAvatar,
+    initials: initials, livesOf: livesOf, arrange: arrange, countLives: countLives, createSummary: createSummary, create: create,
+  };
 });

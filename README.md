@@ -82,7 +82,7 @@ room is light.
 
 Registered members can open the members-only courtyard with the `/nest` chat command, which mints a single-use pass that expires in about 2 minutes, or with the Open World card's Enter button (CHG-180, popup-block wording CHG-181). Enter uses the same mint as `/nest`. If the tab opens, the card says Nest World opened in a new tab (it does not show the pass URL). If the browser really blocks the popup, the card shows a short clickable "Open Nest World" label, not the raw token URL. Guests are told to `/register` or `/login` first. The feature stays off until `WORLD_TOKEN_SECRET` is set. Once inside, you can walk around the courtyard on your own screen (CHG-183): Left/Right or A/D turn in place, and Up/Down or W/S walk forward or back. On a phone, the on-screen arrows work the same way. Other members do not see you move yet.
 
-## Featured (CHG-171, title CHG-174, roster CHG-184 and CHG-187, avatars CHG-185 through CHG-187, live badge CHG-188, Twitch live check CHG-190)
+## Featured (CHG-171, title CHG-174, roster CHG-184 and CHG-187, avatars CHG-185 through CHG-187, live badge CHG-188, Twitch live check CHG-190, Kick live check, several pills, "LIVE NOW" line and short pill labels CHG-192)
 
 The Milliway side column has a **Featured** card under Broadcast / Tailgate with 29 creators, in this order:
 Nicholas J. Fuentes, Dr Disrespect, Russell Brand, Asmongold, Joel Webbon, Myron Gaines, Alex Jones, Andrew
@@ -91,10 +91,12 @@ Harrison Smith, Clavicular, Jess Elofson, Mike Benz, Chud the Builder, James Fis
 Crusader, John McEntee, Kanye West, Ryad Fudl, Robert Greene, and Justin Waller. Everyone is always shown. The
 list scrolls inside the card (about five rows and a peek of the sixth). Each row is a round avatar and a name
 that opens that creator's primary official page in a new tab. A creator who is live right now moves to the top
-and shows a red **LIVE on Rumble** (or, from CHG-190, **LIVE on Twitch**) badge (nothing else: no stream title); their row then opens the Rumble watch
-page (or the Twitch channel). The one exception is Alex Jones: his live flag is still taken from his official Rumble channel
-(`c/TheAlexJonesShowLive`), but when he is live the badge reads **LIVE on X** and the row opens his official X
-profile, https://x.com/RealAlexJones. The rest keep roster order.
+and shows a red pill for each platform they are live on, side by side (CHG-192; before that one badge reading "LIVE on Rumble" or, from CHG-190,
+"LIVE on Twitch"). The pill says just the platform ("Rumble", "Twitch", "Kick", "X"), with a pulsing dot, and nothing else: no stream title. Each pill
+opens that platform's stream (the Rumble watch page, the Twitch or Kick channel); a pill's hover text and screen-reader label say "Live on <platform>".
+The row (photo and name) opens the primary one. The one exception is Alex Jones: his live flag is still taken from his official Rumble channel
+(`c/TheAlexJonesShowLive`), but when he is live that pill reads **X** and links his official X
+profile, https://x.com/RealAlexJones. The rest keep roster order. See "Several pills and the LIVE NOW line (CHG-192)" below.
 
 The roster is a data file, `lib/featuredRoster.json`, changed only when Andy asks. Each creator has an `id`, a
 `name`, an `avatar` (an official Rumble CDN profile image, a same-origin `/featured-avatars/` file, or `null`), a list of official `places` (Rumble,
@@ -110,9 +112,10 @@ fails the tests instead of reaching the page. Creators with a `liveCheck` get a 
 Myron Gaines (Fresh & Fit), Alex Jones, Andrew Branca, Sam Hyde, Donald Trump, Tim Pool (Timcast IRL), Steven
 Crowder, Jay Dyer and Harrison Smith (The War Room Live). Harrison Smith's archive channel
 `rumble.com/c/WarRoomRumble` is a second place, not a second live check. Four creators also get a live badge from a Twitch
-place (Asmongold, Alex Jones, Clavicular and Kagan Dunlap; see "Twitch live check" below). **Everyone else is a link
-only**, because there is no Rumble `/c/` channel or Twitch place we check for them (Rumble `/user/` pages and Kick,
-YouTube or X would need a different checker). Kanye West's roster includes `rumble.com/c/kanyeYEwest` as a place, but it has
+place (Asmongold, Alex Jones, Clavicular and Kagan Dunlap; see "Twitch live check" below), and eight creators get one from a Kick
+place marked `"liveCheck": true` (see "Kick live check (CHG-192)" below). **Everyone else is a link
+only**, because there is no Rumble `/c/` channel, Twitch place or checked Kick place for them (Rumble `/user/` pages,
+YouTube and X would need a different checker). Kanye West's roster includes `rumble.com/c/kanyeYEwest` as a place, but it has
 no `liveCheck` (the channel is not confirmed as his live show). Sam Hyde's row links to MDE.tv and gets its badge from his
 Rumble channel. The extra places are kept in the file for those later checkers; the card only uses the first.
 
@@ -139,13 +142,14 @@ their initials in the circle. Nothing is hotlinked from X or YouTube.
 
 `GET /api/featured` (same origin, 30 requests a minute per visitor) returns the list plus cached live
 flags. Each creator has `id`, `name`, `avatar`, `href` (the primary place), `platform`, `places`, `checked`
-(`false` for links-only), `live`, and, when live, `liveOn` ("Rumble", or "Twitch" from CHG-190) plus either `watchUrl` (the
-Rumble watch page) or `liveLink` (an official override such as Alex Jones's X profile, or the live Twitch channel). Live checks reuse
+(`false` for links-only), `live`, and, when live, `liveOn` ("Rumble", "Twitch" from CHG-190 or "Kick" from CHG-192; the primary platform) plus either `watchUrl` (the
+Rumble watch page) or `liveLink` (an official override such as Alex Jones's X profile, or the live Twitch or Kick channel), and, from CHG-192, `lives` (every platform the creator
+is live on, see below). Live checks reuse
 Tailgate's Rumble channel-page parser, but they do **not** call oEmbed and they do **not** change the shared
 Tailgate window (that stays admin-controlled via `POST /api/tailgate`). Checks run on demand when a visitor
 hits the endpoint and the cache is stale, at most once every 120 seconds (set `FEATURED_CACHE_MS` between 60000
-and 300000), one channel after another (13 Rumble channels), then one batched Twitch request (see below). A Rumble check that fails keeps the last known live flag
-for that creator; a failed Twitch check shows not live. Set `FEATURED_POLL=0` to keep the card and make no Rumble requests (every creator reports
+and 300000), one channel after another (13 Rumble channels), then one batched Twitch request and one Kick check (see below). A Rumble check that fails keeps the last known live flag
+for that creator; a failed Twitch or Kick check shows not live. Set `FEATURED_POLL=0` to keep the card and make no Rumble requests (every creator reports
 `live: false`). A fresh Tailgate "this channel is live" result for nickjfuentes is reused so that channel is not
 fetched twice. The card itself is drawn by `public/featured-card.js`, which re-checks every link against the same
 exact hostnames and only ever sends a GET.
@@ -172,20 +176,69 @@ different shape) the Twitch channels show **not live** for that cycle, never the
 check still keeps its last known flag, as before.) The failure is logged as `[featured] twitch check failed: <reason>`
 and never includes a secret. `FEATURED_POLL=0` turns the Twitch checks off with the Rumble ones.
 
-Which badge shows (a row is live if Rumble **or** Twitch is live):
-1. Rumble live: as before. Alex Jones reads **LIVE on X** and opens his X profile; everyone else reads **LIVE on Rumble** and opens the watch page. This holds even when Twitch is live too.
-2. Rumble not live (or the creator has no Rumble check), Twitch live: **LIVE on Twitch**, and the row opens that Twitch channel (for Alex Jones as well: the X label describes his Rumble signal, so a Twitch-only stream says Twitch).
+Which platform is primary (CHG-190; a row is live if Rumble **or** Twitch is live, and from CHG-192 also Kick, see below):
+1. Rumble live: as before. Alex Jones reads **X** and opens his X profile; everyone else reads **Rumble** and opens the watch page. This holds even when Twitch is live too.
+2. Rumble not live (or the creator has no Rumble check), Twitch live: **Twitch**, and the row opens that Twitch channel (for Alex Jones as well: the X label describes his Rumble signal, so a Twitch-only stream says Twitch).
 3. Neither: not live.
-In the API a Twitch-live row has `liveOn: "Twitch"` and `liveLink` (the Twitch channel) and no `watchUrl`.
+In the API a Twitch-primary row has `liveOn: "Twitch"` and `liveLink` (the Twitch channel) and no `watchUrl`. (Before CHG-192 the badge text was "LIVE on <platform>"; the pill now says just the platform.)
 
 Reliability: the gql endpoint is not an official, documented API. It has been stable for years and is what Twitch's own
 site uses, but Twitch can change its Client-ID, query shapes or rate limiting without notice, and may answer from a
 datacenter address differently than from a home one. If that happens the parser rejects the answer and the rows show
 not live (they never show a wrong "live"). The fix is to set the two Helix env vars and restart.
 
-Clicking a live creator still goes out to Rumble, except Alex Jones's live row, which goes to his official
-X profile. Pinning a show into the room's Tailgate window is an admin step (`POST /api/tailgate`), not
+Clicking a live creator's row goes to the primary platform's stream (Rumble's watch page unless Rumble is not live), except Alex Jones's live row, which goes to his official
+X profile; each pill goes to its own platform. Pinning a show into the room's Tailgate window is an admin step (`POST /api/tailgate`), not
 something the card does on its own.
+
+### Kick live check (CHG-192)
+
+Featured only. A `kick` place in `lib/featuredRoster.json` that also carries `"liveCheck": true` is live-checked on Kick;
+a plain `kick` place stays just a link. The flag is only allowed on `kick` places, and the place must be a plain
+`https://kick.com/<channel>` URL, so a bad entry fails the tests. Only verified, official channels are marked (Kick's own
+"verified" flag, and the channel is the one the creator's own pages or profile links point to). Today that is:
+
+| Creator | Kick channel | Verified how |
+|---|---|---|
+| Nicholas J. Fuentes | `nickfuentes` (added) | verified; bio "Official Kick channel for Nicholas J. Fuentes"; his own Rumble video descriptions link it, and he thanked Kick for verifying it on X (Oct 2024) |
+| Asmongold | `asmongold` (added) | verified; the channel he multistreams on |
+| Myron Gaines | `freshandfit`, `myrongainesx` | both verified; profiles link his X (`MyronGainesX`) and YouTube |
+| Beardson Beardly | `beardsonbeardly` | verified; profile links his X and Instagram handle |
+| Clavicular | `clavicular` | verified; profile links his X handle |
+| Kagan Dunlap | `kagan_dunlap` (added) | verified; profile links his X (`Kagan_M_Dunlap`) and YouTube (`@kagan.dunlap`) |
+| John McEntee | `johnmcentee` | verified; profile's Instagram and TikTok are his `daterightstuff` |
+| Ryad Fudl | `ryadsreport` | verified; a chapter title in his own 27 Oct 2026 YouTube stream reads "Verified on Kick" |
+
+Not checked, still plain Kick links: Alex Jones (`alexjonesnetwork`: not verified, and its bio says it is live 24/7, so it would almost always read live)
+and Gypsy Crusader (`gypsycrusader`: not verified). Sam Hyde has no Kick place (a verified `kick.com/samhyde` exists but nothing
+ties it to him). Not Featured is never Kick-checked, even for a Kick place.
+
+How it works (`lib/kickLive.js`): one check per refresh for every marked channel on Featured (the same 120 s cache and `FEATURED_POLL=0` switch as
+the other checks). With no credentials it asks Kick's public channel endpoint, `GET https://kick.com/api/v2/channels/<channel>` (the one Kick's own website
+uses), once per channel, four at a time, with a 10 second timeout, a 2 MB cap and no redirects, and reads only `livestream.is_live === true`
+(`"livestream": null` means offline). If you set **both** `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET` (a free app made in Kick's developer settings),
+it uses Kick's official API instead (app access token from `id.kick.com`, cached until just before it expires; `GET https://api.kick.com/public/v1/channels?slug=...`,
+50 channels a request, reading `stream.is_live`, as Kick's documentation describes; this variant has not been run against real credentials). Nothing else changes when you switch. Only live yes/no is read: no stream title, viewer count or image is
+requested, stored or sent, and nothing is hotlinked from Kick.
+
+Fails closed: a channel whose answer is an error, timeout, bad JSON or an unexpected shape is **not live** (logged as `[kick] check failed for <channel>: <reason>`, never
+with a page body or a secret); if every channel fails, the whole check counts as failed (`[featured] kick check failed: <reason>`) and every Kick channel shows not live
+for that cycle, never the last known flag. Reliability: the public endpoint is not a documented API and Kick sits behind Cloudflare, which may refuse some
+server addresses (it answered from the build computer, not yet from the live server). If that happens Kick shows not live until the two official-API variables are
+set and the server is restarted. The check was built and tested without access to the live server.
+
+### Several pills and the LIVE NOW line (CHG-192)
+
+`GET /api/featured` (Featured only; `GET /api/not-featured` is unchanged and has no `lives`) adds `lives`: one `{ "platform": "Twitch", "link": "https://..." }` per platform the creator is
+live on right now, in the order Rumble, Twitch, Kick (an empty list when not live). `platform` is the same allow-listed name as `liveOn`. Alex Jones's Rumble entry is
+his "X" entry with his X profile link, exactly as before; if his Twitch channel is also live it follows. `liveOn`, `liveLink` and `watchUrl` keep their meaning
+(Rumble if live, else Twitch, else Kick), so an older page keeps working; a page that only knows them shows one pill.
+
+The card (`public/featured-card.js`, the same renderer for both lists) draws one red pill per entry, side by side, and re-checks each pill's link against the allow-listed hostnames.
+A row is the name (one link) with the photo beside it, and the pills are separate links under the name, because a link cannot sit inside another link. Pills are rebuilt only when
+the set of live platforms changes. Under the Featured heading, a **LIVE NOW** line shows how many people are live on each platform, for example "Twitch 1, Rumble 2, Kick 1, X 1"
+(fixed order Twitch, Rumble, Kick, X, YouTube, Truth Social; a person counts once per platform; only platforms with someone live are shown; the whole line is hidden when nobody is). It counts
+Featured only. Which cards count is one setting in `public/index.html`: `var LIVE_NOW_COUNTS = ['featured'];` (add `'notFeatured'` to count both lists together; Not Featured never gets a line of its own).
 
 ## Not Featured (CHG-189)
 
@@ -205,18 +258,18 @@ appear in both lists. The first place in each entry is the row's link:
 |---|---|---|---|
 | Adam Mockler | YouTube @adammockler | X @adammocklerr | link only |
 | Dean Withers | YouTube @deanwithrs | X @itsdeaann | link only |
-| Hasan Piker | Twitch hasanabi | YouTube @HasanAbi, X @hasanthehun | **LIVE on Twitch** (Twitch check, CHG-190) |
-| Sneako | Rumble c/Sneako | Kick sneako, X @sneako | **LIVE on Rumble** (Rumble `/c/` check) |
+| Hasan Piker | Twitch hasanabi | YouTube @HasanAbi, X @hasanthehun | **Twitch** pill (Twitch check, CHG-190) |
+| Sneako | Rumble c/Sneako | Kick sneako, X @sneako | **Rumble** pill (Rumble `/c/` check) |
 | Destiny (Steven Bonnell) | Kick destiny | YouTube @destiny, X @TheOmniLiberal | link only |
 | Stephen King | X @StephenKing | none | link only |
 | Bill Gates | YouTube @BillGates | X @BillGates | link only |
 | Piers Morgan | YouTube @PiersMorganUncensored | X @piersmorgan | link only |
-| Candace Owens | Rumble c/RealCandaceO | YouTube @RealCandaceO, X @RealCandaceO | **LIVE on Rumble** (Rumble `/c/` check) |
+| Candace Owens | Rumble c/RealCandaceO | YouTube @RealCandaceO, X @RealCandaceO | **Rumble** pill (Rumble `/c/` check) |
 | Sam Harris | YouTube @samharrisorg | X @samharrisorg | link only |
 
 Sneako and Candace Owens get a live badge from their own Rumble channels, and Hasan Piker gets one from his Twitch
-channel (CHG-190, see "Twitch live check" under Featured); the cache (120 s) and the badge text ("LIVE on Rumble" or
-"LIVE on Twitch", no stream title) are the same as Featured's, and `FEATURED_POLL=0` turns these checks off as well.
+channel (CHG-190, see "Twitch live check" under Featured); the cache (120 s) and the pill text ("Rumble" or
+"Twitch", from CHG-192; before that "LIVE on Rumble" and "LIVE on Twitch"; no stream title) are the same as Featured's, and `FEATURED_POLL=0` turns these checks off as well.
 Everyone else is a link only. Dean Withers's YouTube is `@deanwithrs`: `@DeanWithers`
 is a different, tiny channel.
 

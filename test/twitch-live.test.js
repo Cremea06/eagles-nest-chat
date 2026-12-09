@@ -192,7 +192,7 @@ test('Asmongold: Rumble stays primary and keeps its Rumble check; Twitch place i
   const a = F.CREATORS.find((c) => c.id === 'Asmongold');
   assert.strictEqual(a.primary.url, 'https://rumble.com/c/Asmongold');
   assert.strictEqual(a.channel, 'https://rumble.com/c/Asmongold');
-  assert.deepStrictEqual(a.places.map((p) => p.platform + ' ' + p.url), ['rumble https://rumble.com/c/Asmongold', 'twitch https://www.twitch.tv/zackrawrr']);
+  assert.deepStrictEqual(a.places.map((p) => p.platform + ' ' + p.url), ['rumble https://rumble.com/c/Asmongold', 'twitch https://www.twitch.tv/zackrawrr', 'kick https://kick.com/asmongold']); // CHG-192 adds the Kick place
   assert.ok(!JSON.stringify(a).includes('twitch.tv/asmongold'));
 });
 

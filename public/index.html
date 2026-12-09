@@ -475,20 +475,33 @@
       max-height: 286px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
     }
     #featuredList:focus-visible, #notFeaturedList:focus-visible { outline: 3px solid #f4c430; outline-offset: 2px; border-radius: 8px; }
-    .featured-item {
-      display: flex;
+    /* CHG-192: a row is a grid: photo | name (the link, stretched over the whole row) and, under the name, the live pills (each its own link).
+       Pills sit beside the name's link rather than inside it (a link cannot hold links), above the stretched area (z-index). */
+    .featured-list > li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      column-gap: 10px;
       align-items: center;
-      gap: 10px;
       padding: 4px 2px;
-      text-decoration: none;
-      color: inherit;
       border-radius: 10px;
       min-height: 44px;
     }
-    .featured-item:hover { background: rgba(255, 255, 255, 0.06); }
-    .featured-item:focus-visible { outline: 3px solid #f4c430; outline-offset: 2px; }
+    .featured-list > li:hover { background: rgba(255, 255, 255, 0.06); }
+    .featured-item {
+      grid-column: 2;
+      grid-row: 1;
+      display: block;
+      min-width: 0;
+      text-decoration: none;
+      color: inherit;
+    }
+    .featured-item::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+    .featured-item:focus-visible { outline: none; }
+    .featured-item:focus-visible::after { outline: 3px solid #f4c430; outline-offset: 2px; }
     .featured-avatar {
-      flex: 0 0 auto;
+      grid-column: 1;
+      grid-row: 1 / span 2;
       width: 40px;
       height: 40px;
       border-radius: 50%;
@@ -496,14 +509,13 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.18);
     }
-    .featured-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
     .featured-initials {
       display: flex; align-items: center; justify-content: center;
       font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; color: #e9eef7;
     }
     .featured-live-text { text-transform: none; letter-spacing: 0.04em; }
     .featured-name {
-      flex: 0 1 auto;
+      display: block;
       max-width: 100%;
       min-width: 0;
       font-size: 0.85rem;
@@ -512,7 +524,18 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .featured-item .live-badge { flex: 0 0 auto; }
+    /* CHG-192: one red pill per platform the creator is live on, side by side (they wrap only on a very narrow card). */
+    .featured-pills { grid-column: 2; grid-row: 2; position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; min-width: 0; justify-self: start; max-width: 100%; }
+    .featured-pills:empty { display: none; }
+    .featured-pills .live-badge { flex: 0 0 auto; color: #fff; text-decoration: none; }
+    .featured-pills .live-badge:hover { filter: brightness(1.15); }
+    .featured-pills .live-badge:focus-visible { outline: 3px solid #f4c430; outline-offset: 2px; }
+    /* CHG-192: the "LIVE NOW" line under the Featured heading: small muted outlined pills, bold counts. Hidden when nobody counted is live. */
+    .featured-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 4px 8px; font-size: 0.72rem; color: #a0aec0; }
+    .featured-summary[hidden] { display: none; }
+    .featured-summary-label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.64rem; font-weight: 700; color: rgba(160, 174, 192, 0.8); margin-right: 2px; }
+    .sum-item { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: rgba(240, 244, 248, 0.82); }
+    .sum-item b { color: #fff; font-weight: 700; }
     .featured-credit {
       margin: 10px 2px 0;
       font-size: 0.7rem;
@@ -1067,7 +1090,11 @@
       color: #001433;
     }
 
-    html[data-theme="light"] #featuredCard .featured-item:hover, html[data-theme="light"] #notFeaturedCard .featured-item:hover { background: rgba(0, 20, 51, 0.06); }
+    html[data-theme="light"] #featuredCard .featured-list > li:hover, html[data-theme="light"] #notFeaturedCard .featured-list > li:hover { background: rgba(0, 20, 51, 0.06); }
+    html[data-theme="light"] #featuredCard .featured-summary { color: #2a3d5c; }
+    html[data-theme="light"] #featuredCard .featured-summary-label { color: rgba(42, 61, 92, 0.85); }
+    html[data-theme="light"] #featuredCard .sum-item { border-color: rgba(0, 20, 51, 0.2); background: rgba(0, 20, 51, 0.05); color: rgba(0, 20, 51, 0.85); }
+    html[data-theme="light"] #featuredCard .sum-item b { color: #001433; }
     html[data-theme="light"] #featuredCard .featured-name, html[data-theme="light"] #notFeaturedCard .featured-name { color: #001433; }
     html[data-theme="light"] #featuredCard .featured-avatar, html[data-theme="light"] #notFeaturedCard .featured-avatar { border-color: rgba(0, 20, 51, 0.2); background: #e8eef6; }
     html[data-theme="light"] #featuredCard .featured-initials, html[data-theme="light"] #notFeaturedCard .featured-initials { color: #001433; }
@@ -1196,49 +1223,35 @@
 
 
   <!-- CHG-171/184/188: Featured. These four rows are only the first paint; public/featured-card.js replaces them with the full
-       roster from GET /api/featured (lib/featuredRoster.json): live creators first, the list scrolls, badge "LIVE on Rumble"
-       (or "LIVE on X" when a creator has a liveLabel override). Avatars from Rumble's CDN or /featured-avatars/
+       roster from GET /api/featured (lib/featuredRoster.json): live creators first, the list scrolls, one red pill per platform
+       the creator is live on ("Rumble", "Twitch", "Kick", "X"; Alex Jones's Rumble pill reads "X" via his liveLabel override). Avatars from Rumble's CDN or /featured-avatars/
        (initials when a creator has none); credit below. Links out; does not change the shared Tailgate. -->
   <aside id="featuredCard" class="glass">
     <div class="live-head">
       <h3>Featured</h3>
     </div>
+    <!-- CHG-192: "LIVE NOW  Twitch 1 · Rumble 2 ..." Filled by public/featured-card.js; hidden until someone counted is live. -->
+    <div class="featured-summary" id="featuredSummary" role="group" aria-label="Creators live now, by platform" hidden></div>
     <ul id="featuredList" class="featured-list" tabindex="0" aria-label="Featured creators">
-      <li>
-        <a class="featured-item" data-featured-id="nickjfuentes" href="https://rumble.com/c/nickjfuentes" target="_blank" rel="noopener noreferrer">
-          <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/R/B/H/c/RBHca.baa.1-nickjfuentes-rpb4lx.png" alt="" width="40" height="40" referrerpolicy="no-referrer">
-          <span class="featured-text">
-            <span class="featured-name">Nicholas J. Fuentes</span>
-            <span class="live-badge featured-live" hidden><span class="dot"></span><span class="featured-live-text"></span></span>
-          </span>
-        </a>
+      <li class="featured-row">
+        <a class="featured-item" data-featured-id="nickjfuentes" href="https://rumble.com/c/nickjfuentes" target="_blank" rel="noopener noreferrer"><span class="featured-name">Nicholas J. Fuentes</span></a>
+        <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/R/B/H/c/RBHca.baa.1-nickjfuentes-rpb4lx.png" alt="" width="40" height="40" referrerpolicy="no-referrer">
+        <span class="featured-pills"></span>
       </li>
-      <li>
-        <a class="featured-item" data-featured-id="DrDisrespect" href="https://rumble.com/c/DrDisrespect" target="_blank" rel="noopener noreferrer">
-          <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/R/Q/J/A/RQJAa.baa-DrDisrespect-sn5uzu.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
-          <span class="featured-text">
-            <span class="featured-name">Dr Disrespect</span>
-            <span class="live-badge featured-live" hidden><span class="dot"></span><span class="featured-live-text"></span></span>
-          </span>
-        </a>
+      <li class="featured-row">
+        <a class="featured-item" data-featured-id="DrDisrespect" href="https://rumble.com/c/DrDisrespect" target="_blank" rel="noopener noreferrer"><span class="featured-name">Dr Disrespect</span></a>
+        <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/R/Q/J/A/RQJAa.baa-DrDisrespect-sn5uzu.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
+        <span class="featured-pills"></span>
       </li>
-      <li>
-        <a class="featured-item" data-featured-id="russellbrand" href="https://rumble.com/c/russellbrand" target="_blank" rel="noopener noreferrer">
-          <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/1/B/t/e/1Btea.baa.1-russellbrand-sy4bex.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
-          <span class="featured-text">
-            <span class="featured-name">Russell Brand</span>
-            <span class="live-badge featured-live" hidden><span class="dot"></span><span class="featured-live-text"></span></span>
-          </span>
-        </a>
+      <li class="featured-row">
+        <a class="featured-item" data-featured-id="russellbrand" href="https://rumble.com/c/russellbrand" target="_blank" rel="noopener noreferrer"><span class="featured-name">Russell Brand</span></a>
+        <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/1/B/t/e/1Btea.baa.1-russellbrand-sy4bex.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
+        <span class="featured-pills"></span>
       </li>
-      <li>
-        <a class="featured-item" data-featured-id="Asmongold" href="https://rumble.com/c/Asmongold" target="_blank" rel="noopener noreferrer">
-          <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/I/i/a/E/IiaEa.baa-Asmongold-tbnxti.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
-          <span class="featured-text">
-            <span class="featured-name">Asmongold</span>
-            <span class="live-badge featured-live" hidden><span class="dot"></span><span class="featured-live-text"></span></span>
-          </span>
-        </a>
+      <li class="featured-row">
+        <a class="featured-item" data-featured-id="Asmongold" href="https://rumble.com/c/Asmongold" target="_blank" rel="noopener noreferrer"><span class="featured-name">Asmongold</span></a>
+        <img class="featured-avatar" src="https://hugh.cdn.rumble.cloud/video/z8/I/i/a/E/IiaEa.baa-Asmongold-tbnxti.jpeg" alt="" width="40" height="40" referrerpolicy="no-referrer">
+        <span class="featured-pills"></span>
       </li>
     </ul>
     <p class="featured-credit">Images and channels courtesy of <a href="https://rumble.com/" target="_blank" rel="noopener noreferrer">Rumble</a>. Other rows open each creator's own official pages.</p>
@@ -1527,13 +1540,17 @@
     // CHG-171/184/188: Featured card. GET /api/featured only; never POSTs /api/tailgate or changes the shared window.
     // A live creator links to the Rumble watch page, or to liveLink when the API sends one; everyone else links to
     // their primary official place. See public/featured-card.js.
-    var featuredCard = AFF_featuredCard.create({ doc: document, list: document.getElementById('featuredList'), fetchFn: function (u, o) { return fetch(u, o); } });
+    // CHG-192: the "LIVE NOW" line under the Featured heading. LIVE_NOW_COUNTS is the one setting for which cards it counts:
+    // ['featured'] counts Featured only; ['featured', 'notFeatured'] counts both lists together (the Not Featured card gets no line of its own).
+    var LIVE_NOW_COUNTS = ['featured'];
+    var liveNow = AFF_featuredCard.createSummary({ doc: document, el: document.getElementById('featuredSummary'), include: LIVE_NOW_COUNTS });
+    var featuredCard = AFF_featuredCard.create({ doc: document, list: document.getElementById('featuredList'), fetchFn: function (u, o) { return fetch(u, o); }, onRender: function (rows) { liveNow.update('featured', rows); } });
     featuredCard.load();
     setInterval(featuredCard.load, 120000);
     // CHG-189: Not Featured list. Same renderer, GET /api/not-featured only; the card shows once its rows have loaded.
     var notFeaturedBox = document.getElementById('notFeaturedCard');
     var notFeaturedList = document.getElementById('notFeaturedList');
-    var notFeaturedCard = AFF_featuredCard.create({ doc: document, list: notFeaturedList, url: '/api/not-featured', fetchFn: function (u, o) { return fetch(u, o); } });
+    var notFeaturedCard = AFF_featuredCard.create({ doc: document, list: notFeaturedList, url: '/api/not-featured', fetchFn: function (u, o) { return fetch(u, o); }, onRender: function (rows) { liveNow.update('notFeatured', rows); } });
     function loadNotFeatured() { return notFeaturedCard.load().then(function () { if (notFeaturedList.children.length) notFeaturedBox.hidden = false; }); }
     loadNotFeatured();
     setInterval(loadNotFeatured, 120000);

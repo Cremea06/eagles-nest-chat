@@ -185,7 +185,7 @@ test('featured-card.js: url option only accepts /api/not-featured, otherwise /ap
   assert.deepStrictEqual(ids, ORDER);
   const href = (id) => nf.list.children.find((li) => li.children[0].getAttribute('data-featured-id') === id).children[0].getAttribute('href');
   assert.strictEqual(href('hasanpiker'), 'https://www.twitch.tv/hasanabi');
-  assert.strictEqual(nf.list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'img').length, 10);
+  assert.strictEqual(nf.list.children.map((li) => li.children[1]).filter((e) => e.tag === 'img').length, 10);
   nf.setMode('throw'); await nf.card.load();
   assert.strictEqual(nf.list.children.length, 10, 'a failed load keeps the rows');
   const other = mk('/api/tailgate'); await other.card.load();

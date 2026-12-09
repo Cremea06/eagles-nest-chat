@@ -6,7 +6,8 @@
       "avatar": "https://hugh.cdn.rumble.cloud/video/z8/R/B/H/c/RBHca.baa.1-nickjfuentes-rpb4lx.png",
       "liveCheck": "https://rumble.com/c/nickjfuentes",
       "places": [
-        { "platform": "rumble", "url": "https://rumble.com/c/nickjfuentes" }
+        { "platform": "rumble", "url": "https://rumble.com/c/nickjfuentes" },
+        { "platform": "kick", "url": "https://kick.com/nickfuentes", "liveCheck": true }
       ]
     },
     {
@@ -34,7 +35,8 @@
       "liveCheck": "https://rumble.com/c/Asmongold",
       "places": [
         { "platform": "rumble", "url": "https://rumble.com/c/Asmongold" },
-        { "platform": "twitch", "url": "https://www.twitch.tv/zackrawrr" }
+        { "platform": "twitch", "url": "https://www.twitch.tv/zackrawrr" },
+        { "platform": "kick", "url": "https://kick.com/asmongold", "liveCheck": true }
       ]
     },
     {
@@ -60,8 +62,8 @@
         { "platform": "rumble", "url": "https://rumble.com/c/MyronGainesX" },
         { "platform": "youtube", "url": "https://www.youtube.com/@FreshFitMiami" },
         { "platform": "youtube", "url": "https://www.youtube.com/@MyronGainesX" },
-        { "platform": "kick", "url": "https://kick.com/freshandfit" },
-        { "platform": "kick", "url": "https://kick.com/myrongainesx" },
+        { "platform": "kick", "url": "https://kick.com/freshandfit", "liveCheck": true },
+        { "platform": "kick", "url": "https://kick.com/myrongainesx", "liveCheck": true },
         { "platform": "x", "url": "https://x.com/MyronGainesX" }
       ]
     },
@@ -181,7 +183,7 @@
       "avatar": "https://hugh.cdn.rumble.cloud/video/z0/x/P/2/e/xP2ef.asF-1ep8pj-rot7th.jpeg",
       "liveCheck": null,
       "places": [
-        { "platform": "kick", "url": "https://kick.com/beardsonbeardly" },
+        { "platform": "kick", "url": "https://kick.com/beardsonbeardly", "liveCheck": true },
         { "platform": "rumble", "url": "https://rumble.com/user/BeardsonBeardly" },
         { "platform": "x", "url": "https://x.com/BeardsonBeardly" }
       ]
@@ -204,7 +206,7 @@
       "avatar": "https://hugh.cdn.rumble.cloud/video/z0/M/v/e/c/Mvecr.asF.1-4q4pra-tj9llz.jpeg",
       "liveCheck": null,
       "places": [
-        { "platform": "kick", "url": "https://kick.com/clavicular" },
+        { "platform": "kick", "url": "https://kick.com/clavicular", "liveCheck": true },
         { "platform": "rumble", "url": "https://rumble.com/user/KingClavicular" },
         { "platform": "twitch", "url": "https://www.twitch.tv/clavicular" },
         { "platform": "x", "url": "https://x.com/clavicular" }
@@ -259,7 +261,8 @@
       "places": [
         { "platform": "youtube", "url": "https://www.youtube.com/@kagan.dunlap" },
         { "platform": "twitch", "url": "https://www.twitch.tv/kagan_dunlap" },
-        { "platform": "x", "url": "https://x.com/Kagan_M_Dunlap" }
+        { "platform": "x", "url": "https://x.com/Kagan_M_Dunlap" },
+        { "platform": "kick", "url": "https://kick.com/kagan_dunlap", "liveCheck": true }
       ]
     },
     {
@@ -278,7 +281,7 @@
       "avatar": "/featured-avatars/johnmcentee.jpg",
       "liveCheck": null,
       "places": [
-        { "platform": "kick", "url": "https://kick.com/johnmcentee" },
+        { "platform": "kick", "url": "https://kick.com/johnmcentee", "liveCheck": true },
         { "platform": "youtube", "url": "https://www.youtube.com/@daterightstuff" }
       ]
     },
@@ -299,7 +302,7 @@
       "liveCheck": null,
       "places": [
         { "platform": "youtube", "url": "https://www.youtube.com/@Ryadsreport" },
-        { "platform": "kick", "url": "https://kick.com/ryadsreport" },
+        { "platform": "kick", "url": "https://kick.com/ryadsreport", "liveCheck": true },
         { "platform": "x", "url": "https://x.com/RyadsReport" }
       ]
     },

@@ -118,7 +118,9 @@ app.all('/api/tailgate', tailgate.tailgateRoute(tailgateState));
 // Cache default 120 s (FEATURED_CACHE_MS, clamped 60–300 s). On-demand, stale-while-revalidate; 30/min per client.
 // Reuses a fresh Tailgate live result for nickjfuentes so that channel is not fetched twice. Does not POST or
 // change the admin-controlled Tailgate.
-const featuredApi = featured.createFeatured({ getTailgate: () => tailgateState.get() });
+// CHG-192: multiLive (Featured only) adds the `lives` list (one entry per platform live at once) and the Kick live check for the
+// kick places marked liveCheck:true. Not Featured below is created without it, so its answer is unchanged.
+const featuredApi = featured.createFeatured({ getTailgate: () => tailgateState.get(), multiLive: true });
 app.all('/api/featured', featuredApi.handler);
 // CHG-189: GET /api/not-featured -> the Not Featured list (lib/notFeaturedRoster.json, 10 people), same shape, rules, cache and
 // limits as /api/featured but its own cache and rate limiter. Only Sneako and Candace Owens have a Rumble liveCheck; the rest are links.

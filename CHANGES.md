@@ -1,3 +1,31 @@
+# CHG-192: Kick live check, several pills, LIVE NOW line, short pill labels
+
+Prepared 2026-12-09, committed locally, not pushed, not deployed. Base `dc1172c` (CHG-190, `origin/main`). Andy wanted the Featured card to show every platform a creator is live on at once (Asmongold is live on Twitch and Kick together), a line at the top counting who is live where, and shorter pill text. Four changes, all in the Nest:
+
+1. **Several pills (Featured).** A live creator shows one red pill per platform they are live on, side by side, each linking to that platform's stream. The API gains `lives: [{platform, link}]` (order Rumble, Twitch, Kick; empty when not live); `live`, `liveOn`, `liveLink` and `watchUrl` are unchanged and stay the primary (Rumble, else Twitch, else Kick). Alex Jones's "X" pill is exactly as before (still taken from his Rumble signal, still linking his X profile); no real X check was added. Not Featured's answer is unchanged (no `lives`).
+2. **Kick live check (Featured only).** A `kick` place with `"liveCheck": true` is checked by the new `lib/kickLive.js`: Kick's public channel endpoint with no credentials (reads only `livestream.is_live`), or Kick's official API when both `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET` are set. Same 120 s cache, fails closed. Marked: Fuentes (`nickfuentes`), Asmongold (`asmongold`) and Kagan Dunlap (`kagan_dunlap`) get new Kick places; Myron Gaines (`freshandfit`, `myrongainesx`), Beardson Beardly, Clavicular, John McEntee and Ryad Fudl already had verified Kick places, now checked. Left as plain links: Alex Jones (unverified, bio says live 24/7) and Gypsy Crusader (unverified).
+3. **LIVE NOW line (Featured only).** Under the heading: small muted outlined pills with bold counts ("Twitch 1  Rumble 2  Kick 1  X 1"), only platforms with someone live, hidden when nobody is. A person counts once per platform. Which cards count is one setting in `public/index.html`: `var LIVE_NOW_COUNTS = ['featured'];`.
+4. **Short pill labels (both lists).** The pill reads "Rumble", "Twitch", "Kick" or "X" instead of "LIVE on ...", with the red pill and dot kept; the hover text and screen-reader label say "Live on <platform>".
+
+Layout note: a link cannot contain links, so a row is now the name (one link, stretched over the whole row, photo included) with the pills as separate links under it.
+
+| File | Change |
+|---|---|
+| `lib/kickLive.js` (new) | Public and official Kick checkers, parsers, timeouts, fail-closed errors. |
+| `lib/featured.js` | `kick` live-check places, `multiLive` option (Featured only): Kick check, `lives` list, Kick as third primary. |
+| `lib/featuredRoster.json` | Three new Kick places (Fuentes, Asmongold, Kagan Dunlap); `"liveCheck": true` on nine Kick places (eight creators). |
+| `server.js` | Featured is created with `multiLive: true`; Not Featured is not. |
+| `public/featured-card.js` | Pills from `lives` (old answers still work), short text, `createSummary`, `onRender`. |
+| `public/index.html` | Row layout and pill CSS, summary line and its light-theme rules, `LIVE_NOW_COUNTS`, static first-paint rows. |
+| `test/kick-live.test.js` (new) | Kick checker (public and official, fake fetch), rosters, `lives` precedence, Not Featured unchanged, cadence, fail-closed, pills, short labels, summary counting and its setting. |
+| `test/featured.test.js`, `test/notFeatured.test.js`, `test/twitch-live.test.js`, `test/admin.server.test.js` | Expectations updated: new row structure, pill text, Asmongold's third place, admin link-only count 14 to 11 (Kick-checked rows are now checked). |
+| `package.json` | `npm test` also runs `test/kick-live.test.js`. |
+| `CHANGES.md`, `README.md` | This entry; Featured section updated, new "Kick live check" and "Several pills and the LIVE NOW line" sections. |
+
+Unchanged: Not Featured's data and API, `/login`, `/auth`, `/api/tailgate`, the Tailgate Party, dependencies, the Shop. Risk: the Kick public endpoint is not an official API and Kick is behind Cloudflare; it worked from the build computer but has not been tried from the live server. If Cloudflare refuses it, Kick shows not live (never a false live) until the two official-API variables are set.
+
+Deploy needs `git pull` and `pm2 restart "Eagles Nest"` (the roster and `lib/` load at server start), then a hard refresh. After restart, check `/api/featured`: Kick-live creators have a Kick entry in `lives`; pm2 logs show `[kick] check failed` lines if Kick refuses the server. Optional later: set `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`. Rollback: `git revert` this commit (do not `git reset --hard`).
+
 # CHG-190: Twitch live check for Featured and Not Featured
 
 Prepared 2026-12-06, committed locally, not pushed, not deployed. Base `eec9a72` (CHG-189, `origin/main`). Andy noticed Asmongold was live on Twitch while his row, which only watched Rumble, showed nothing. Every creator with a Twitch place on either list is now live-checked on Twitch, and a live stream shows **LIVE on Twitch** and opens that Twitch channel. Checked rows: Asmongold (`twitch.tv/zackrawrr`, added as a second place after Rumble; his old `twitch.tv/asmongold` last streamed in 2023), Alex Jones (`alexjonesnetwork`), Clavicular (`clavicular`) and Kagan Dunlap (`kagan_dunlap`) on Featured, and Hasan Piker (`hasanabi`) on Not Featured. The roster needs no new field: a `twitch` place is the check.

@@ -151,7 +151,7 @@ test('owner: page, assets and both JSON endpoints answer 200 with no-store, noin
   assert.strictEqual(o.tailgate.mode, 'normal');
   assert.strictEqual(o.featured.polling, false);
   assert.strictEqual(o.featured.creators.length, 29);
-  assert.strictEqual(o.featured.creators.filter((c) => c.linkOnly).length, 14); // CHG-190: 16 before, minus Clavicular and Kagan Dunlap whose Twitch place is now live-checked
+  assert.strictEqual(o.featured.creators.filter((c) => c.linkOnly).length, 11); // CHG-190: 16 before, minus Clavicular and Kagan Dunlap (Twitch). CHG-192: minus Beardson Beardly, John McEntee and Ryad Fudl (Kick)
   assert.ok(o.featured.creators.every((c) => c.live === false));
   assert.strictEqual(o.audit.max, 200);
 });

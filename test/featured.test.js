@@ -587,7 +587,7 @@ test('featured-card.js: arrange puts live creators first, keeps roster order oth
   assert.strictEqual(badLink[0].href, 'https://rumble.com/v7eh-ep.html');
 });
 
-test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initials without an image, safe hrefs', () => {
+test('featured-card.js render: 29 rows, live first, one "Rumble" pill (old-shape answer), initials without an image, safe hrefs', () => {
   const doc = fakeDoc();
   const list = doc.createElement('ul');
   const stale = doc.createElement('li'); list.appendChild(stale); // the static first-paint row
@@ -597,7 +597,8 @@ test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initi
   assert.ok(!list.children.includes(stale), 'first-paint rows are replaced');
   const ids = list.children.map((li) => li.children[0].getAttribute('data-featured-id'));
   assert.deepStrictEqual(ids.slice(0, 2), ['samhyde', 'stevencrowder'], 'live first, roster order between them');
-  const row = (id) => list.children.find((li) => li.children[0].getAttribute('data-featured-id') === id).children[0];
+  const li = (id) => list.children.find((x) => x.children[0].getAttribute('data-featured-id') === id);
+  const row = (id) => li(id).children[0]; // the link (the name); the photo is li.children[1], the pills li.children[2]
   assert.strictEqual(row('stevencrowder').getAttribute('href'), 'https://rumble.com/v4dd-ep.html');
   assert.strictEqual(row('samhyde').getAttribute('href'), 'https://rumble.com/v5ee-ep.html');
   assert.strictEqual(row('elonmusk').getAttribute('href'), 'https://x.com/elonmusk');
@@ -605,14 +606,21 @@ test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(row('zherka').getAttribute('href'), 'https://thezherkaofficial.com/');
   assert.strictEqual(row('elonmusk').getAttribute('target'), '_blank');
   assert.strictEqual(row('elonmusk').getAttribute('rel'), 'noopener noreferrer');
-  const badgeOf = (id) => row(id).find('featured-live');
-  assert.strictEqual(badgeOf('stevencrowder').hidden, false);
-  assert.ok(badgeOf('stevencrowder').classList.has('on'));
-  assert.strictEqual(badgeOf('stevencrowder').find('featured-live-text').textContent, 'LIVE on Rumble');
-  assert.strictEqual(badgeOf('elonmusk').hidden, true);
-  assert.strictEqual(badgeOf('elonmusk').find('featured-live-text').textContent, '');
+  // CHG-192: the pill says just the platform; its own link goes to the stream; title and aria-label keep "live on"
+  const pillsOf = (id) => li(id).children[2].children;
+  assert.strictEqual(pillsOf('stevencrowder').length, 1);
+  const pill = pillsOf('stevencrowder')[0];
+  assert.strictEqual(pill.tag, 'a');
+  assert.deepStrictEqual(pill.className.split(' '), ['live-badge', 'featured-live', 'on']);
+  assert.strictEqual(pill.find('featured-live-text').textContent, 'Rumble');
+  assert.strictEqual(pill.getAttribute('href'), 'https://rumble.com/v4dd-ep.html');
+  assert.strictEqual(pill.getAttribute('aria-label'), 'Steven Crowder is live on Rumble');
+  assert.strictEqual(pill.getAttribute('title'), 'Live on Rumble');
+  assert.strictEqual(pill.getAttribute('target'), '_blank');
+  assert.strictEqual(pill.getAttribute('rel'), 'noopener noreferrer');
+  assert.strictEqual(pillsOf('elonmusk').length, 0);
   // image rule: allowed avatars (Rumble CDN or /featured-avatars/) are <img>; never X/YouTube; initials only if avatar is null
-  const av = (id) => row(id).children[0];
+  const av = (id) => li(id).children[1];
   assert.strictEqual(av('stevencrowder').tag, 'img');
   assert.ok(F.AVATAR_RE.test(av('stevencrowder').getAttribute('src')));
   assert.strictEqual(av('stevencrowder').getAttribute('referrerpolicy'), 'no-referrer');
@@ -640,13 +648,13 @@ test('featured-card.js render: 29 rows, live first, "LIVE on Rumble" only, initi
   assert.strictEqual(row('jaydyer').getAttribute('href'), 'https://rumble.com/c/JayDyer');
   assert.strictEqual(row('harrisonsmith').getAttribute('href'), 'https://rumble.com/c/TheWarRoomLive');
   assert.strictEqual(row('robertgreene').getAttribute('href'), 'https://www.youtube.com/@RobertGreeneOfficial');
-  const imgs = list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'img');
+  const imgs = list.children.map((x) => x.children[1]).filter((e) => e.tag === 'img');
   assert.strictEqual(imgs.length, F.CREATORS.filter((c) => c.avatar).length);
   assert.strictEqual(imgs.length, 29);
-  assert.strictEqual(list.children.map((li) => li.children[0].children[0]).filter((e) => e.tag === 'span' && e.classList.has('featured-initials')).length, 0);
+  assert.strictEqual(list.children.map((x) => x.children[1]).filter((e) => e.tag === 'span' && e.classList.has('featured-initials')).length, 0);
 });
 
-test('featured-card.js render: Alex Jones live badge is "LIVE on X" and the row opens his X profile; others stay "LIVE on Rumble"', () => {
+test('featured-card.js render: Alex Jones live pill is "X" and the row opens his X profile; others stay "Rumble"', () => {
   const doc = fakeDoc();
   const list = doc.createElement('ul');
   const card = Card.create({ doc, list, fetchFn: async () => { throw new Error('unused'); } });
@@ -659,21 +667,24 @@ test('featured-card.js render: Alex Jones live badge is "LIVE on X" and the row 
   aj.liveLink = 'https://x.com/RealAlexJones';
   delete aj.watchUrl;
   assert.strictEqual(card.render(snap), true);
-  const row = (id) => list.children.find((li) => li.children[0].getAttribute('data-featured-id') === id).children[0];
+  const li = (id) => list.children.find((x) => x.children[0].getAttribute('data-featured-id') === id);
+  const row = (id) => li(id).children[0];
   assert.strictEqual(list.children[0].children[0].getAttribute('data-featured-id'), 'alexjones');
   assert.strictEqual(row('alexjones').getAttribute('href'), 'https://x.com/RealAlexJones');
   assert.strictEqual(row('alexjones').getAttribute('title'), 'Alex Jones is live on X');
-  const ajBadge = row('alexjones').find('featured-live');
-  assert.strictEqual(ajBadge.hidden, false);
-  assert.strictEqual(ajBadge.find('featured-live-text').textContent, 'LIVE on X');
-  assert.strictEqual(row('alexjones').children[0].tag, 'img');
-  assert.strictEqual(row('alexjones').children[0].getAttribute('src'), byId('alexjones').avatar);
-  assert.ok(!/twimg|ytimg|googleusercontent/.test(row('alexjones').children[0].getAttribute('src')));
+  const ajPills = li('alexjones').children[2].children;
+  assert.strictEqual(ajPills.length, 1);
+  assert.strictEqual(ajPills[0].find('featured-live-text').textContent, 'X');
+  assert.strictEqual(ajPills[0].getAttribute('href'), 'https://x.com/RealAlexJones');
+  assert.strictEqual(ajPills[0].getAttribute('aria-label'), 'Alex Jones is live on X');
+  assert.strictEqual(li('alexjones').children[1].tag, 'img');
+  assert.strictEqual(li('alexjones').children[1].getAttribute('src'), byId('alexjones').avatar);
+  assert.ok(!/twimg|ytimg|googleusercontent/.test(li('alexjones').children[1].getAttribute('src')));
   assert.strictEqual(row('stevencrowder').getAttribute('href'), 'https://rumble.com/v4dd-ep.html');
-  assert.strictEqual(row('stevencrowder').find('featured-live-text').textContent, 'LIVE on Rumble');
+  assert.strictEqual(li('stevencrowder').children[2].children[0].find('featured-live-text').textContent, 'Rumble');
   assert.strictEqual(row('stevencrowder').getAttribute('title'), 'Steven Crowder is live on Rumble');
   assert.strictEqual(row('elonmusk').getAttribute('href'), 'https://x.com/elonmusk');
-  assert.strictEqual(row('elonmusk').find('featured-live').hidden, true);
+  assert.strictEqual(li('elonmusk').children[2].children.length, 0);
 });
 
 test('featured-card.js render: a refresh updates badges and reorders only when needed; scroll and rows are kept', () => {
@@ -692,7 +703,7 @@ test('featured-card.js render: a refresh updates badges and reorders only when n
   assert.strictEqual(list.scrollTop, 120, 'scroll position kept');
   card.render(fullSnapshot([]));
   assert.deepStrictEqual(list.children.map((li) => li.children[0].getAttribute('data-featured-id')), ORDER, 'offline again: back to roster order');
-  assert.strictEqual(list.children[ORDER.indexOf('timpool')].children[0].find('featured-live').hidden, true);
+  assert.strictEqual(list.children[ORDER.indexOf('timpool')].children[2].children.length, 0, 'offline again: the pill is gone');
   // an empty or malformed payload keeps what is showing
   assert.strictEqual(card.render({ creators: [] }), false);
   assert.strictEqual(card.render(null), false);
